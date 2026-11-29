@@ -1,0 +1,71 @@
+{
+  "os": "Linux 7.3.4-1-cachyos (x86_64)",
+  "python": "3.12.11",
+  "torch": "2.14.1+cu132",
+  "transformers": "5.23.0",
+  "cuda_version": "13.2",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96 GiB GDDR7, single-GPU per run)",
+  "nvidia_driver": "620.70.06",
+  "llama_cpp_version": "1.0.0-dev (build 12521, commit 6f311d7ad)",
+  "repos": {
+    "hyperflare-inference": {
+      "branch": "gemma4-v041-export",
+      "head": "35deac59530752db451603c03e7b665f5f43e1c1",
+      "prs_included": [
+        "v0.4.1 base (c9935887)",
+        "PR #484: BF16 KV cache dtype support in Flare runtime & export (822eec38)",
+        "PR #483: Gemma 4 vision/multimodal export support (c3c6c83c)"
+      ]
+    },
+    "hyperflare-recipes": {
+      "branch": "recipes/gemma4-v041-integration",
+      "head": "ef4c71eb7fcea4926806b2929e605530984937f8",
+      "prs_included": [
+        "PR #16: Sliding-window KV cache circular-buffer allocation fix",
+        "PR #14: Gemma 4 31B/26B recipe fixes",
+        "PR #15: b12x wide_paged_decode BF16 tactics (BLOCK_N <= 32)",
+        "PR 4 (draft): Gemma 4 export & attention cleanup",
+        "PR 5 (draft): --kv-cache-dtype bf16 CLI/recipe support"
+      ]
+    },
+    "flare-heliopause": "7a4d399515c9"
+  },
+  "models": {
+    "gemma4_31b_bf16": {
+      "repo": "google/gemma-4-31B-it",
+      "snapshot": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+      "weights": "BF16",
+      "architecture": "Dense 31B (60 layers: 50 sliding 1024-tok / 10 global full, 512-dim global K/V)"
+    },
+    "gemma4_26b_a4b": {
+      "repo": "google/gemma-4-26B-A4B-it",
+      "snapshot": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+      "weights": "BF16",
+      "architecture": "MoE 26B total / 4B active (30 layers: 25 sliding 1024-tok / 5 global full)"
+    },
+    "gemma4_31b_nvfp4": {
+      "repo": "nvidia/Gemma-4-31B-IT-NVFP4",
+      "snapshot": "4135a98a9b728a548947683219633b25682223ac",
+      "weights": "NVFP4 (FP4 weights + FP8/BF16 activations)",
+      "architecture": "Dense 31B (60 layers: 50 sliding 1024-tok / 10 global full, 512-dim global K/V)"
+    },
+    "gemma4_31b_gguf_q8_0": {
+      "repo": "bartowski/google_gemma-4-31B-it-GGUF",
+      "file": "google_gemma-4-31B-it-Q8_0.gguf",
+      "snapshot": "619aca7589c72be65dd968de8602ad23d68b5c14",
+      "weights": "GGUF Q8_0 (llama.cpp cross-check)"
+    }
+  },
+  "corpus_sha256": {
+    "chat_tools.txt": "c0fcda97cd948d4d2382c80b65fe7829f4190a937044e02378186cf93b20e6df",
+    "code.txt": "ba047666d8a027586cf5104e51f307ae96a7ce538131daea1d2aa09f4271b2be",
+    "fiction_dialogue.txt": "811029de490ed93247aa6487ce50d8407115be2acd52aa6e3f591b7f501de539",
+    "fiction_modern.txt": "e3efa90373a3e6717f132a3a5030493712330b21fac89455ab62db6ce89607b6",
+    "fiction_scifi.txt": "3050d7e7c9843908d0c33ff7f09b293361ae589eab6b56d87e3dab254ef2ddb4",
+    "japanese.txt": "07bf91017e894c58e5e72e3a8391fa9f8d567a00a95fe35a7a5920a86f30584c",
+    "manifest.json": "2851be090c1763ae6dac01def48bedb5b82b834de3dd29a5c46ceb199d24345c",
+    "russian.txt": "044e2ca689048a47ee48bf3d2a9938c3cb282c510ab9de7a03f2f0f907268e4d",
+    "sequences.json": "56c625842f156f1717d148adaa7fef47c46792ec418d013d3b74b18b93171a50",
+    "technical.md": "41d4c3d61997330656d1234c9a062c609fc5a445b71393ec835ab61cf5693fa0"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "short_greedy": {
+    "answer": "493",
+    "usage": {
+      "prompt_tokens": 28,
+      "completion_tokens": 4,
+      "total_tokens": 32,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    }
+  },
+  "multi_turn": {
+    "answer": "COBALT-9184",
+    "cached_tokens": 28
+  },
+  "wraparound_snapshot": {
+    "prompt_tokens": 3672,
+    "cached_tokens": 3643,
+    "answer": "EARLY_TAG: TITAN-44219.\nLATE_TAG: QUARTZ-77301."
+  },
+  "needle_42k": {
+    "prompt_tokens": 54492,
+    "elapsed_s": 17.74,
+    "expected": "EMERALD-61824",
+    "answer": "EMERALD-61824"
+  },
+  "needle_128k": {
+    "prompt_tokens": 168231,
+    "elapsed_s": 120.26,
+    "expected": "OBSIDIAN-39405",
+    "answer": "OBSIDIAN-39405"
+  }
+}

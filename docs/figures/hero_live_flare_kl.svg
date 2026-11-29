@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" width="980" height="440" role="img" aria-label="Live Flare BF16 vs FP8 KV KL Divergence">
+  <title>Live Flare BF16 vs FP8 KV KL Divergence</title>
+  <rect width="980" height="440" fill="#ffffff" rx="8"/>
+  <text x="28.0" y="34.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="16" font-weight="700" fill="#0f172a" text-anchor="start" >Live Flare Inference: BF16 KV vs FP8 E4M3 KV Across All Three Gemma 4 Models</text>
+  <text x="28.0" y="54.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11.5" font-weight="400" fill="#64748b" text-anchor="start" >211,692 scored token positions across 20 sequences (2K / 8K / 32K) in 8 open-license domains (lower KL = closer to lossless reference)</text>
+  <text x="66.0" y="84.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="start" >A. Total Error vs HuggingFace BF16 Reference (Top-20 KL)</text>
+  <rect x="66.0" y="108.0" width="410.0" height="240.0" fill="#f8fafc" rx="4" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="66.0" y1="348.0" x2="476.0" y2="348.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="58.0" y="352.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.0</text>
+  <line x1="66.0" y1="294.7" x2="476.0" y2="294.7" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="58.0" y="298.7" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.2</text>
+  <line x1="66.0" y1="241.3" x2="476.0" y2="241.3" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="58.0" y="245.3" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.4</text>
+  <line x1="66.0" y1="188.0" x2="476.0" y2="188.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="58.0" y="192.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.6</text>
+  <line x1="66.0" y1="134.7" x2="476.0" y2="134.7" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="58.0" y="138.7" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.8</text>
+  <line x1="66.0" y1="348.0" x2="476.0" y2="348.0" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="216.0" y="92.0" width="11.0" height="11.0" fill="#2563eb" rx="2"/>
+  <text x="232.0" y="102.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="start" >Flare BF16 KV</text>
+  <rect x="332.0" y="92.0" width="11.0" height="11.0" fill="#dc2626" rx="2"/>
+  <text x="348.0" y="102.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="start" >Flare FP8 E4M3 KV</text>
+  <rect x="88.3" y="323.3" width="42.0" height="24.7" fill="#2563eb" rx="3"/>
+  <text x="109.3" y="317.3" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#2563eb" text-anchor="middle" >0.093</text>
+  <rect x="138.3" y="283.6" width="42.0" height="64.4" fill="#dc2626" rx="3"/>
+  <text x="159.3" y="277.6" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#dc2626" text-anchor="middle" >0.242</text>
+  <text x="159.3" y="298.6" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >85.7%</text>
+  <text x="134.3" y="366.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle" >31B BF16</text>
+  <text x="134.3" y="380.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="400" fill="#64748b" text-anchor="middle" >(Dense)</text>
+  <text x="134.3" y="396.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="700" fill="#2563eb" text-anchor="middle" >2.61× lower KL</text>
+  <rect x="225.0" y="283.2" width="42.0" height="64.8" fill="#2563eb" rx="3"/>
+  <text x="246.0" y="277.2" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#2563eb" text-anchor="middle" >0.243</text>
+  <text x="246.0" y="298.2" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >82.4%</text>
+  <rect x="275.0" y="241.8" width="42.0" height="106.2" fill="#dc2626" rx="3"/>
+  <text x="296.0" y="235.8" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#dc2626" text-anchor="middle" >0.398</text>
+  <text x="296.0" y="256.8" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >76.4%</text>
+  <text x="271.0" y="366.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle" >26B-A4B</text>
+  <text x="271.0" y="380.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="400" fill="#64748b" text-anchor="middle" >(MoE)</text>
+  <text x="271.0" y="396.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="700" fill="#2563eb" text-anchor="middle" >1.64× lower KL</text>
+  <rect x="361.7" y="162.4" width="42.0" height="185.6" fill="#2563eb" rx="3"/>
+  <text x="382.7" y="156.4" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#2563eb" text-anchor="middle" >0.696</text>
+  <text x="382.7" y="177.4" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >71.2%</text>
+  <rect x="411.7" y="148.9" width="42.0" height="199.1" fill="#dc2626" rx="3"/>
+  <text x="432.7" y="142.9" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#dc2626" text-anchor="middle" >0.747</text>
+  <text x="432.7" y="163.9" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >70.5%</text>
+  <text x="407.7" y="366.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle" >31B NVFP4</text>
+  <text x="407.7" y="380.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="400" fill="#64748b" text-anchor="middle" >(FP4 Wts)</text>
+  <text x="407.7" y="396.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="600" fill="#7c3aed" text-anchor="middle" >FP4 wts dominate</text>
+  <text x="544.0" y="84.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="start" >B. Pure In-Engine KV Drift (BF16 KV → FP8 KV, Same Engine)</text>
+  <rect x="544.0" y="108.0" width="410.0" height="240.0" fill="#f8fafc" rx="4" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="544.0" y1="348.0" x2="954.0" y2="348.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="536.0" y="352.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.0</text>
+  <line x1="544.0" y1="288.0" x2="954.0" y2="288.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="536.0" y="292.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.2</text>
+  <line x1="544.0" y1="228.0" x2="954.0" y2="228.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="536.0" y="232.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.4</text>
+  <line x1="544.0" y1="168.0" x2="954.0" y2="168.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="536.0" y="172.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.6</text>
+  <line x1="544.0" y1="108.0" x2="954.0" y2="108.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="536.0" y="112.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="500" fill="#64748b" text-anchor="end" >0.8</text>
+  <line x1="544.0" y1="348.0" x2="954.0" y2="348.0" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="666.0" y="92.0" width="11.0" height="11.0" fill="#dc2626" rx="2"/>
+  <text x="682.0" y="102.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="start" >All 20 Seqs (212K pos)</text>
+  <rect x="830.0" y="92.0" width="11.0" height="11.0" fill="#d97706" rx="2"/>
+  <text x="846.0" y="102.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="start" >Chat+Tools 8K</text>
+  <rect x="566.3" y="275.4" width="42.0" height="72.6" fill="#dc2626" rx="3"/>
+  <text x="587.3" y="269.4" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#dc2626" text-anchor="middle" >0.242</text>
+  <text x="587.3" y="290.4" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >85.7%</text>
+  <rect x="616.3" y="341.5" width="42.0" height="6.5" fill="#d97706" rx="3"/>
+  <text x="637.3" y="335.5" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#d97706" text-anchor="middle" >0.022</text>
+  <text x="612.3" y="366.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle" >31B BF16</text>
+  <text x="612.3" y="380.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="400" fill="#64748b" text-anchor="middle" >(Dense)</text>
+  <text x="612.3" y="396.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="500" fill="#64748b" text-anchor="middle" >1.00× baseline</text>
+  <rect x="703.0" y="227.7" width="42.0" height="120.3" fill="#dc2626" rx="3"/>
+  <text x="724.0" y="221.7" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#dc2626" text-anchor="middle" >0.401</text>
+  <text x="724.0" y="242.7" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >76.3%</text>
+  <rect x="753.0" y="308.1" width="42.0" height="39.9" fill="#d97706" rx="3"/>
+  <text x="774.0" y="302.1" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#d97706" text-anchor="middle" >0.133</text>
+  <text x="774.0" y="323.1" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >94.9%</text>
+  <text x="749.0" y="366.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle" >26B-A4B</text>
+  <text x="749.0" y="380.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="400" fill="#64748b" text-anchor="middle" >(MoE)</text>
+  <text x="749.0" y="396.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="700" fill="#dc2626" text-anchor="middle" >1.66× (MoE routing)</text>
+  <rect x="839.7" y="151.6" width="42.0" height="196.4" fill="#dc2626" rx="3"/>
+  <text x="860.7" y="145.6" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#dc2626" text-anchor="middle" >0.655</text>
+  <text x="860.7" y="166.6" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="600" fill="#ffffff" text-anchor="middle" >73.1%</text>
+  <rect x="889.7" y="325.8" width="42.0" height="22.2" fill="#d97706" rx="3"/>
+  <text x="910.7" y="319.8" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10.5" font-weight="700" fill="#d97706" text-anchor="middle" >0.074</text>
+  <text x="885.7" y="366.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle" >31B NVFP4</text>
+  <text x="885.7" y="380.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="400" fill="#64748b" text-anchor="middle" >(FP4 Wts)</text>
+  <text x="885.7" y="396.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="700" fill="#dc2626" text-anchor="middle" >2.71× (FP4 noise)</text>
+  <text x="28.0" y="426.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10" font-weight="400" fill="#64748b" text-anchor="start" >White numbers inside bars = Top-1 token agreement (%). Both panels share exact integer token sequences across 2K, 8K, and 32K contexts.</text>
+</svg>

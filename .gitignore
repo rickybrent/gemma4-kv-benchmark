@@ -1,0 +1,6 @@
+# Keep large raw per-token NPZ dumps and local server logs out of git
+# (all aggregated JSONs under results/*.json are tracked and reproduce docs/ + REPORT.md)
+results/raw/
+__pycache__/
+*.pyc
+.DS_Store

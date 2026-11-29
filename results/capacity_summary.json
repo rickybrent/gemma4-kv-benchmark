@@ -1,0 +1,58 @@
+{
+  "gpu": "1x NVIDIA RTX PRO 6000 Blackwell (96 GiB GDDR7)",
+  "max_concurrency": 4,
+  "max_model_context": 262144,
+  "models": {
+    "gemma4_31b_bf16": {
+      "label": "Gemma 4 31B-IT (BF16 Dense)",
+      "bf16": {
+        "loaded_gib": 59.12,
+        "cache_gib": 34.62,
+        "kv_tokens": 401408,
+        "snapshot_slots": 38,
+        "prep_backing_mib": 9852
+      },
+      "fp8": {
+        "loaded_gib": 59.12,
+        "cache_gib": 34.7,
+        "kv_tokens": 857088,
+        "snapshot_slots": 82,
+        "prep_backing_mib": 4926
+      }
+    },
+    "gemma4_26b_a4b": {
+      "label": "Gemma 4 26B-A4B-IT (BF16 MoE)",
+      "bf16": {
+        "loaded_gib": 47.67,
+        "cache_gib": 46.09,
+        "kv_tokens": 2363392,
+        "snapshot_slots": 227,
+        "prep_backing_mib": 2464
+      },
+      "fp8": {
+        "loaded_gib": 47.67,
+        "cache_gib": 46.15,
+        "kv_tokens": 4786176,
+        "snapshot_slots": 461,
+        "prep_backing_mib": 1232
+      }
+    },
+    "gemma4_31b_nvfp4": {
+      "label": "Gemma 4 31B-IT (NVFP4 Dense)",
+      "bf16": {
+        "loaded_gib": 31.3,
+        "cache_gib": 62.44,
+        "kv_tokens": 765952,
+        "snapshot_slots": 73,
+        "kv_tokens_with_mtp": 765440,
+        "snapshot_slots_with_mtp": 73
+      },
+      "fp8": {
+        "loaded_gib": 31.3,
+        "cache_gib": 62.51,
+        "kv_tokens": 1586176,
+        "snapshot_slots": 153
+      }
+    }
+  }
+}

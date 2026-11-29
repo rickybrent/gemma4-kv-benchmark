@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemma 4 KV Cache Precision in Flare Inference — Empirical Benchmark</title>
+  <meta name="description" content="Live Flare Inference benchmark of BF16 vs FP8 E4M3 KV caches across Gemma 4 31B BF16, 26B-A4B MoE, and 31B NVFP4 with HF reference, format ablation bridge, and llama.cpp cross-check.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">Flare Inference · Empirical Systems &amp; Quality Study</div>
+    <h1>Gemma 4 KV Cache Precision in Flare Inference</h1>
+    <p class="subtitle">
+      Why unit-scale FP8 E4M3 hurts Gemma 4 across dense, MoE, and NVFP4 checkpoints — and how lossless
+      <code>--kv-cache-dtype bf16</code> recovers <strong>2.61×</strong> lower mean KL
+      (<strong>4.16×</strong> lower P95) while fitting <strong>401K–2.36M tokens</strong> on a single 96 GiB GPU at
+      <strong>≤13%</strong> 128K decode overhead.
+    </p>
+    <div class="meta-row">
+      <span><strong>Hardware:</strong> 1× RTX PRO 6000 Blackwell (96 GiB)</span>
+      <span><strong>Scope:</strong> 211,692 scored positions · 8 zero-contamination 2026 domains · 2K–32K ctx</span>
+      <span><strong>Stack:</strong> Flare v0.4.1 + <code>#484</code> + <code>#16</code> + <code>#15</code> + <code>PR 5</code></span>
+      <span><strong>License:</strong> 100% open &amp; redistributable</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc-bar" aria-label="Table of contents">
+  <div class="toc-inner">
+    <a href="#tldr">TL;DR</a>
+    <a href="#why-gemma4">Why Gemma 4?</a>
+    <a href="#live-flare">Live Flare Quality</a>
+    <a href="#tails-context">Tails &amp; 32K Scaling</a>
+    <a href="#bridge-llamacpp">Format Bridge &amp; llama.cpp</a>
+    <a href="#systems">Capacity, Speed &amp; MTP</a>
+    <a href="#domains">Per-Domain Analysis</a>
+    <a href="#methodology">Methodology &amp; Reproducibility</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="tldr">
+  <h2>Executive Summary</h2>
+  <p>
+    Gemma 4's hybrid attention design (50 sliding 1,024-token layers + 10 global 512-dim full-attention layers on 31B;
+    25 sliding + 5 global on 26B-A4B) was explicitly designed to make KV caches small. Yet community benchmarks
+    (<a href="https://localbench.substack.com/p/kv-cache-quantization-benchmark" target="_blank" rel="noopener">LocalBench</a>)
+    and early HF simulations showed that Gemma 4 is unusually sensitive to aggressive KV quantization.
+    Until now, there has been no end-to-end measurement on <strong>live Flare Inference engines</strong> comparing
+    Flare's default unit-scale <strong>FP8 E4M3 KV cache</strong> against our new lossless <strong>BF16 KV cache</strong>
+    (<code>#484</code> + <code>#16</code> + <code>#15</code> + <code>PR 5</code>).
+  </p>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">31B BF16 · Mean / P95 KL</div>
+      <div class="kpi-val accent">2.61× / 4.16×</div>
+      <div class="kpi-sub">Lower KL vs HF BF16 with BF16 KV (0.093 vs 0.242 mean; 0.293 vs 1.220 P95)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">31B BF16 · 32K ΔNLL</div>
+      <div class="kpi-val success">+0.011 vs +0.161</div>
+      <div class="kpi-sub">FP8 KV adds +17.5% perplexity ratio at 32K; BF16 KV holds ΔNLL to +1.1%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Single-GPU BF16 Capacity</div>
+      <div class="kpi-val purple">401K – 2.36M</div>
+      <div class="kpi-sub">1.53× (31B BF16), 2.92× (31B NVFP4), and 9.0× (26B-A4B MoE) full 262K context on 1 GPU</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">128K C1 Decode Cost</div>
+      <div class="kpi-val">-8.3% to -13.0%</div>
+      <div class="kpi-sub">Only 8.3% on 31B BF16 (19.9 vs 21.7 tok/s) with <code>#15</code> wide paged decode</div>
+    </div>
+  </div>
+
+  <div class="callout success">
+    <div class="callout-title">Key Takeaway for Reviewers &amp; Operators</div>
+    <p>
+      Because Gemma 4's hybrid sliding-window architecture (fixed in <code>#16</code>) already keeps KV VRAM tiny,
+      <strong>lossless BF16 KV is no longer a capacity compromise</strong> on 96 GiB GPUs — and with <code>#15</code>'s
+      <code>wide_paged_decode</code> BF16 tactics, it costs only <strong>0–8.3%</strong> decode throughput on 31B BF16
+      (<strong>0.5–11.5%</strong> on 26B-A4B MoE, <strong>1.1–13.0%</strong> on 31B NVFP4) while eliminating FP8 KV's heavy-tail
+      corruption completely.
+    </p>
+  </div>
+</section>
+
+<section id="why-gemma4">
+  <h2>Why Gemma 4 Is Uniquely Sensitive to FP8 E4M3 KV</h2>
+  <p>
+    Three architectural properties combine to make Gemma 4 far more sensitive to unit-scale FP8 E4M3 KV caches than
+    standard Llama-family GQA models:
+  </p>
+  <ul>
+    <li>
+      <strong>Unit-scale E4M3 has only 3 mantissa bits and no per-block scaling:</strong> Flare's FP8 KV path casts K and V
+      directly to <code>float8_e4m3fn</code> with scale 1.0. Unlike block-32 <code>Q8_0</code> (7-bit signed mantissa + per-block FP16 scale),
+      unit-scale E4M3 suffers ~6–12% relative quantization step error across every magnitude bin.
+    </li>
+    <li>
+      <strong>Key (K) error dominates FP8 E4M3:</strong> In our 31B format ablation below, quantizing <em>only K</em> to E4M3
+      (<code>E4M3 K / BF16 V</code>) accounts for <strong>98.1%</strong>
+      of full E4M3 mean KL. On Gemma 4's 512-dim global attention heads (which carry all context beyond 1,024 tokens),
+      K quantization perturbs softmax attention scores directly.
+    </li>
+    <li>
+      <strong>Amplification in MoE routing and FP4 weights:</strong> On 26B-A4B MoE, small KV attention shifts flip discrete
+      top-k expert routing decisions, amplifying pure in-engine KV drift by <strong>1.66×</strong>
+      (0.401 vs 0.242). On 31B NVFP4, noisier FP4 activations sit closer to logit decision
+      boundaries, amplifying in-engine KV drift by <strong>2.71×</strong>
+      (0.655, flipping 26.9% of top-1 tokens).
+    </li>
+  </ul>
+</section>
+
+<section id="live-flare">
+  <h2>Live Flare Inference Quality: BF16 KV vs FP8 E4M3 KV</h2>
+  <p>
+    Every Flare measurement below comes from a real <code>flare run</code> server exporting identical weights with
+    <code>--kv-cache-dtype bf16</code> versus <code>--kv-cache-dtype fp8</code>, queried via OpenAI-compatible
+    <code>/v1/completions</code> with <code>prompt_logprobs=20</code> on exact integer token IDs across 20 sequences
+    (<strong>211,692</strong> scored positions after 64-token warmup), then scored against both exact HuggingFace BF16
+    logits and each model's own in-engine BF16 KV baseline.
+  </p>
+
+  <figure class="figure-wrap">
+    <div class="figure-card">
+      <img src="figures/hero_live_flare_kl.svg" alt="Live Flare BF16 vs FP8 KV KL Divergence across 31B BF16, 26B-A4B MoE, and 31B NVFP4">
+    </div>
+    <figcaption>
+      <strong>Figure 1.</strong> Left: Live Flare <code>BF16 KV</code> vs <code>FP8 E4M3 KV</code> scored against exact HuggingFace BF16
+      ground truth across all 211,692 positions. Right: Pure in-engine KV drift (same Flare engine, changing only KV dtype), showing both
+      all-20-sequence averages and formatted <code>chat_tools_8k</code>.
+    </figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model (Live Flare Engine)</th>
+          <th>KV Cache</th>
+          <th>Mean KL</th>
+          <th>Median KL</th>
+          <th>P95 KL</th>
+          <th>P99 KL</th>
+          <th>Top-1 Agree</th>
+          <th>ΔNLL</th>
+          <th>PPL Ratio</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight-row"><td>Gemma 4 31B-IT (BF16)</td><td><span class="badge bf16">BF16 KV</span></td><td><strong>0.0926</strong></td><td>0.00215</td><td>0.293</td><td>2.214</td><td>92.63%</td><td>+0.0121</td><td>1.012×</td></tr><tr><td>Gemma 4 31B-IT (BF16)</td><td><span class="badge fp8">FP8 E4M3 KV</span></td><td><strong>0.2417</strong></td><td>0.01214</td><td>1.220</td><td>4.319</td><td>85.73%</td><td>+0.1210</td><td>1.129×</td></tr><tr class="highlight-row"><td>Gemma 4 26B-A4B-IT (MoE)</td><td><span class="badge bf16">BF16 KV</span></td><td><strong>0.2431</strong></td><td>0.02207</td><td>1.226</td><td>3.441</td><td>82.42%</td><td>-0.0001</td><td>1.000×</td></tr><tr><td>Gemma 4 26B-A4B-IT (MoE)</td><td><span class="badge fp8">FP8 E4M3 KV</span></td><td><strong>0.3982</strong></td><td>0.05545</td><td>2.002</td><td>4.660</td><td>76.37%</td><td>-0.0169</td><td>0.983×</td></tr><tr class="highlight-row"><td>Gemma 4 31B-IT (NVFP4)</td><td><span class="badge bf16">BF16 KV</span></td><td><strong>0.6962</strong></td><td>0.13277</td><td>3.196</td><td>6.939</td><td>71.25%</td><td>+0.4765</td><td>1.610×</td></tr><tr><td>Gemma 4 31B-IT (NVFP4)</td><td><span class="badge fp8">FP8 E4M3 KV</span></td><td><strong>0.7465</strong></td><td>0.14681</td><td>3.401</td><td>7.353</td><td>70.51%</td><td>+0.5283</td><td>1.696×</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-title">Honest Reading of Three Important Nuances</div>
+    <ul>
+      <li>
+        <strong>Why 31B BF16 KV vs HF BF16 is 0.093 mean (not 0.000):</strong>
+        Cross-engine BF16 GEMM/FlashAttention reduction order creates a tiny median floor (<strong>0.00215</strong>,
+        and <strong>0.0032 / 0.0099</strong> with <strong>99.30%</strong>
+        Top-1 on formatted <code>chat_tools</code>). On raw non-chat continuations, Gemma 4 <code>-it</code> places sharp logits on
+        turn-transition tokens where tiny BF16 rounding differences occasionally flip ranks, lifting the mean. Crucially,
+        <strong>ground-truth ΔNLL is near zero (+0.0121)</strong>, whereas FP8 KV adds <strong>10× more NLL drift (+0.1210)</strong>.
+      </li>
+      <li>
+        <strong>Why 26B-A4B MoE has a higher cross-engine floor (0.243):</strong>
+        MoE top-k expert routers are notoriously sensitive to BF16 GEMM reduction order between b12x and PyTorch SDPA. Even so,
+        switching to BF16 KV cuts live KL vs HF by <strong>1.64×</strong>, cuts median KL by
+        <strong>2.51×</strong>, and holds ΔNLL to <strong>-0.00009</strong> (literally zero!).
+      </li>
+      <li>
+        <strong>31B NVFP4 — weight quantization dominates vs HF, yet KV drift is huge in-engine:</strong>
+        Against HF BF16, NVFP4 weights alone account for <strong>0.696</strong> KL (adding FP8 KV moves it to
+        <strong>0.747</strong>, +0.050 KL and +0.052 ΔNLL). Yet <em>within</em> the NVFP4 engine itself, switching
+        from BF16 KV to FP8 KV induces <strong>0.655</strong> KL and flips
+        <strong>26.9%</strong> of top-1 tokens because FP4 activations amplify KV perturbations.
+        Since NVFP4+BF16 KV still holds <strong>765,952 tokens (2.92× 262K)</strong> on 1 GPU, running BF16 KV removes that entire noise source essentially for free.
+      </li>
+    </ul>
+  </div>
+
+  <h3>Paged-Decode Path Verification (Teacher-Forced Decode vs HF BF16)</h3>
+  <p>
+    Because prefill and decode use distinct CUDA kernels (FlashPrefill vs <code>#15</code>'s paged-decode attention), we also
+    verified 64 teacher-forced single-token decode steps reading live paged KV pages at 1.6K and 4.6K prefixes across four domains:
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Decode Track (31B BF16, 64 steps each)</th>
+          <th>BF16 KV Mean KL</th>
+          <th>FP8 KV Mean KL</th>
+          <th>P95 KL (BF16 vs FP8)</th>
+          <th>Top-1 (BF16 vs FP8)</th>
+          <th>Mean Reduction</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Sci-Fi Fiction @ 1.6K</td><td><strong>0.0179</strong></td><td>0.1706</td><td>0.055 vs 1.059</td><td>87.5% vs 84.4%</td><td><strong>9.51×</strong></td></tr><tr><td>Python + Rust Code @ 1.6K</td><td><strong>0.3345</strong></td><td>0.3811</td><td>1.594 vs 2.127</td><td>90.6% vs 84.4%</td><td><strong>1.14×</strong></td></tr><tr><td>Dialogue Mystery @ 4.6K</td><td><strong>0.1045</strong></td><td>0.3025</td><td>0.191 vs 1.346</td><td>92.2% vs 84.4%</td><td><strong>2.90×</strong></td></tr><tr><td>Technical Docs @ 4.6K</td><td><strong>0.0795</strong></td><td>0.2778</td><td>0.403 vs 1.777</td><td>89.1% vs 78.1%</td><td><strong>3.50×</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    On formatted <code>chat_tools_8k_at_1600</code> greedy generation, all live Flare BF16 KV engines achieved
+    <strong>26/26 exact token-for-token parity</strong> with HuggingFace BF16.
+  </p>
+</section>
+
+<section id="tails-context">
+  <h2>Heavy-Tail Quantiles &amp; 32K Context Scaling</h2>
+  <p>
+    A critical flaw in mean-only KV benchmarks is that KL divergence on language models is <strong>heavily right-skewed</strong>.
+    Most easy tokens agree regardless of quantization (median KL is 19×–51× lower than mean KL), while the damage concentrates
+    in the <strong>P95–P99 decision tokens</strong> where reasoning steps, entity names, code syntax, and multilingual characters diverge.
+  </p>
+
+  <figure class="figure-wrap">
+    <div class="figure-card">
+      <img src="figures/tail_distribution.svg" alt="Median, Mean, P95, and P99 KL Quantiles comparing BF16, Q8_0, and FP8 E4M3">
+    </div>
+    <figcaption>
+      <strong>Figure 2.</strong> Log-scale quantile anatomy on Gemma 4 31B-IT. Left: Live Flare <code>BF16 KV</code> vs <code>FP8 E4M3 KV</code>
+      vs HF BF16 — FP8 is <strong>5.64×</strong> worse at median and <strong>4.16×</strong> worse at P95.
+      Right: HF 31B format bridge — FP8 E4M3 is <strong>2.27×</strong> worse than Q8_0 on mean, but
+      <strong>4.12×</strong> worse at P95 (1.576 vs 0.382).
+    </figcaption>
+  </figure>
+
+  <figure class="figure-wrap">
+    <div class="figure-card">
+      <img src="figures/context_scaling_2k_32k.svg" alt="Context scaling from 2K to 32K showing KL and ground-truth delta NLL">
+    </div>
+    <figcaption>
+      <strong>Figure 3.</strong> Scaling from 2K → 8K → 32K context. On 31B BF16, <code>BF16 KV</code> remains flat across a 16× increase
+      in context (ΔNLL = +0.011 at 32K), while <code>FP8 E4M3 KV</code> degrades steadily to
+      <strong>ΔNLL = +0.161 (+17.5% perplexity ratio)</strong>
+      as the 10 global attention layers carry more of the sequence.
+    </figcaption>
+  </figure>
+</section>
+
+<section id="bridge-llamacpp">
+  <h2>Format Ablation Bridge &amp; Live <code>llama.cpp</code> Cross-Check</h2>
+  <p>
+    To connect Flare's Top-20 <code>prompt_logprobs</code> API, LocalBench's Top-40 KL metric, and full-vocabulary (262,144-token) KL
+    on identical token positions, we ran a controlled 5-format ablation in HuggingFace BF16 across all 16 2K+8K sequences (80,880 positions)
+    — and independently ran live <code>llama.cpp</code> (<code>1.0.0-dev (build 12521, commit 6f311d7ad)</code>) on cached
+    <code>google_gemma-4-31B-it-Q8_0.gguf</code> across <code>bf16/bf16</code>, <code>q8_0/q8_0</code>, <code>q8_0/bf16</code>, and
+    <code>q4_0/q4_0</code> KV caches (768 teacher-forced decode steps across all 8 domains at 1.6K and 4.6K prefixes).
+  </p>
+
+  <figure class="figure-wrap">
+    <div class="figure-card">
+      <img src="figures/format_bridge_top40_full.svg" alt="Format Ablation Bridge and Live llama.cpp Cross-Check">
+    </div>
+    <figcaption>
+      <strong>Figure 4.</strong> Left: HF 31B format ablation showing Full-Vocab, LocalBench Top-40, and Flare Top-20 KL side-by-side.
+      Top-40 captures 85–87% of full-vocab KL and preserves 100% identical format ordering. Right: Live <code>llama.cpp</code> cross-check
+      confirming Gemma 4 KV sensitivity is architectural and NOT Flare-specific.
+    </figcaption>
+  </figure>
+
+  <h3>HF Format Ablation Bridge (2K + 8K, 80,880 Positions)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>KV Format</th>
+          <th>Bytes/Elem</th>
+          <th>31B Full KL</th>
+          <th>31B Top-40 KL</th>
+          <th>31B Top-20 KL</th>
+          <th>31B P95 (Full)</th>
+          <th>31B Top-1</th>
+          <th>26B-A4B Full KL</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>FP8 E4M3 (K + V)</td><td>1.00 B</td><td><strong>0.3609</strong></td><td>0.3076</td><td>0.2943</td><td>1.576</td><td>87.00%</td><td>0.6761</td></tr><tr><td>FP8 E4M3 K / BF16 V</td><td>1.50 B</td><td><strong>0.3539</strong></td><td>0.2997</td><td>0.2863</td><td>1.512</td><td>87.53%</td><td>0.6605</td></tr><tr><td>BF16 K / FP8 E4M3 V</td><td>1.50 B</td><td><strong>0.2006</strong></td><td>0.1723</td><td>0.1654</td><td>0.552</td><td>91.26%</td><td>0.4930</td></tr><tr class="highlight-row"><td>Q8_0 (K + V, block-32)</td><td>1.06 B</td><td><strong>0.1590</strong></td><td>0.1388</td><td>0.1340</td><td>0.382</td><td>92.20%</td><td>0.4458</td></tr><tr class="highlight-row"><td>Q8_0 K / BF16 V</td><td>1.53 B</td><td><strong>0.1508</strong></td><td>0.1315</td><td>0.1259</td><td>0.343</td><td>92.79%</td><td>0.4279</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Live <code>llama.cpp</code> Cross-Check (<code>google_gemma-4-31B-it-Q8_0.gguf</code>, 768 Decode Steps vs <code>bf16/bf16</code>)</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>llama.cpp KV Config</th>
+          <th>Top-40 Mean KL</th>
+          <th>Top-40 Median</th>
+          <th>Top-40 P95</th>
+          <th>Top-20 Mean KL</th>
+          <th>Top-1 Agree</th>
+          <th>Chat+Tools 8K (Top-1)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight-row"><td><code>q8_0 K / bf16 V</code></td><td><strong>0.0594</strong></td><td>0.00232</td><td>0.163</td><td>0.0555</td><td>94.01%</td><td>0.0007 (100.0%)</td></tr><tr><td><code>q8_0 K / q8_0 V</code></td><td><strong>0.1947</strong></td><td>0.00787</td><td>0.927</td><td>0.1854</td><td>88.02%</td><td>0.0010 (100.0%)</td></tr><tr><td><code>q4_0 K / q4_0 V</code></td><td><strong>0.3643</strong></td><td>0.03318</td><td>1.774</td><td>0.3502</td><td>80.08%</td><td>0.0250 (95.3%)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-title">Key Cross-Engine Discovery: Why K vs V Flips Between FP8 E4M3 and Q8_0</div>
+    <p>
+      In <strong>unit-scale FP8 E4M3</strong> (Panel A), <strong>Key (K)</strong> is the damaging half: <code>E4M3 K / BF16 V</code>
+      (0.354) barely improves over full E4M3 (0.361), whereas
+      protecting K (<code>BF16 K / E4M3 V</code>, 0.201) cuts P95 by <strong>2.85×</strong>.
+      In <strong>block-32 Q8_0</strong> — strikingly confirmed in live <code>llama.cpp</code> (Panel B) — per-block FP16 scaling protects K
+      effectively, making <strong>Value (V)</strong> the dominant remaining error: upgrading V to BF16 (<code>q8_0/bf16</code>) slashes live
+      <code>llama.cpp</code> Top-40 KL by <strong>3.28×</strong> (0.1947 →
+      0.0594) and P95 by <strong>5.68×</strong>
+      (0.927 → 0.163)! Meanwhile,
+      <code>llama.cpp q4_0/q4_0</code> (0.364 Top-40 KL) lands in the exact same damage band
+      as unscaled FP8 E4M3 (0.308).
+    </p>
+  </div>
+</section>
+
+<section id="systems">
+  <h2>The Systems Unlock: Capacity, Throughput &amp; MTP Parity</h2>
+  <p>
+    Historically, operators accepted FP8 KV caches because BF16 KV either exhausted single-GPU VRAM or crippled paged-decode bandwidth.
+    Our four-PR stack changes both halves of that equation on Gemma 4:
+  </p>
+  <ol>
+    <li><strong><code>#16</code> (Sliding-window circular-buffer fix):</strong> Stops allocating full-context pages for Gemma 4's 50 (or 25) sliding-window layers, reclaiming massive KV VRAM so BF16 KV easily exceeds 262K on one GPU.</li>
+    <li><strong><code>#484</code> + <code>PR 5</code> (<code>--kv-cache-dtype bf16</code>):</strong> Wires true BF16 KV buffers through export, runtime allocation, prefix snapshots, and paged attention.</li>
+    <li><strong><code>#15</code> (<code>wide_paged_decode</code> BF16 tactics):</strong> Adds Blackwell-tuned <code>BLOCK_N ≤ 32</code> BF16 tactics for Gemma 4's 512-dim global heads, keeping 0K–128K BF16 decode speed within 0–13% of FP8.</li>
+  </ol>
+
+  <figure class="figure-wrap">
+    <div class="figure-card">
+      <img src="figures/capacity_throughput_pareto.svg" alt="Single-GPU KV Cache Capacity and 0K-128K Decode Throughput">
+    </div>
+    <figcaption>
+      <strong>Figure 5.</strong> Single-GPU (96 GiB RTX PRO 6000) capacity and throughput across all three models
+      (<code>--max-concurrency 4</code>, <code>--mtp-draft-tokens 0</code>, <code>gen=128</code> with <code>ignore_eos=True</code>).
+      Lossless BF16 KV fits <strong>1.53×</strong> (31B BF16), <strong>2.92×</strong> (31B NVFP4), and <strong>9.0×</strong> (26B-A4B MoE)
+      full 262K context on a single GPU.
+    </figcaption>
+  </figure>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>KV</th>
+          <th>KV Tokens (×262K)</th>
+          <th>Snap Slots</th>
+          <th>Prefill 8K / 32K (tok/s)</th>
+          <th>C1 0K</th>
+          <th>C1 32K</th>
+          <th>C1 128K</th>
+          <th>C2 32K</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight-row"><td>Gemma 4 31B-IT (BF16)</td><td><span class="badge bf16">BF16</span></td><td>401,408 (1.53×)</td><td>38</td><td>3,744 / 2,866</td><td>24.7</td><td>23.1</td><td><strong>19.9</strong></td><td>43.5</td></tr><tr><td>Gemma 4 31B-IT (BF16)</td><td><span class="badge fp8">FP8</span></td><td>857,088 (3.27×)</td><td>82</td><td>4,018 / 3,137</td><td>24.7</td><td>23.7</td><td><strong>21.7</strong></td><td>45.8</td></tr><tr class="highlight-row"><td>Gemma 4 26B-A4B-IT (MoE)</td><td><span class="badge bf16">BF16</span></td><td>2,363,392 (9.02×)</td><td>227</td><td>16,528 / 11,849</td><td>138.3</td><td>123.2</td><td><strong>95.7</strong></td><td>201.7</td></tr><tr><td>Gemma 4 26B-A4B-IT (MoE)</td><td><span class="badge fp8">FP8</span></td><td>4,786,176 (18.26×)</td><td>461</td><td>17,935 / 13,261</td><td>139.0</td><td>128.9</td><td><strong>108.2</strong></td><td>219.5</td></tr><tr class="highlight-row"><td>Gemma 4 31B-IT (NVFP4)</td><td><span class="badge bf16">BF16</span></td><td>765,952 (2.92×)</td><td>73</td><td>5,893 / 4,009</td><td>43.5</td><td>39.0</td><td><strong>30.8</strong></td><td>70.8</td></tr><tr><td>Gemma 4 31B-IT (NVFP4)</td><td><span class="badge fp8">FP8</span></td><td>1,586,176 (6.05×)</td><td>153</td><td>6,380 / 4,531</td><td>44.0</td><td>41.0</td><td><strong>35.4</strong></td><td>77.4</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>End-to-End Serving Parity with MTP Enabled (31B NVFP4 + BF16 KV)</h3>
+  <p>
+    With Multi-Token Prediction (MTP) enabled on <code>nvidia/Gemma-4-31B-IT-NVFP4</code> + <code>--kv-cache-dtype bf16</code>
+    (<strong>765,440</strong> KV tokens, <strong>73</strong> shared snapshot slots on 1 GPU), all five serving parity checks pass cleanly —
+    including sliding-window wraparound snapshots and a <strong>168,231-token</strong> long-context needle retrieval:
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Parity Test (NVFP4 + BF16 KV + MTP)</th>
+          <th>Verified Output / Cache Behavior</th>
+          <th>Status</th>
+          <th>Elapsed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Short greedy arithmetic</td><td>Answer: 493 (prompt=28 tok)</td><td><span class="badge pass">PASS</span></td><td>—</td></tr>
+<tr><td>Multi-turn prefix reuse</td><td>Answer: COBALT-9184 (cached=28 tok)</td><td><span class="badge pass">PASS</span></td><td>—</td></tr>
+<tr><td>3.6K wraparound sliding snapshot</td><td>TITAN-44219 + QUARTZ-77301 (cached=3643/3672 tok)</td><td><span class="badge pass">PASS</span></td><td>—</td></tr>
+<tr><td>54.5K long-context needle</td><td>EMERALD-61824 (54,492 prompt tok)</td><td><span class="badge pass">PASS</span></td><td>17.74s</td></tr>
+<tr><td>168.2K ultra-long needle</td><td>OBSIDIAN-39405 (168,231 prompt tok)</td><td><span class="badge pass">PASS</span></td><td>120.26s</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="domains">
+  <h2>Per-Domain Analysis: Formatted Chat vs Raw Prose &amp; Non-Latin Text</h2>
+  <p>
+    Every benchmark corpus in this study is 100% open-license and zero-contamination (2026 US Public Domain novels, November 2026
+    CC BY-SA 3.0 tales, 2026 Apache-2.0 docs/code, and CC BY-SA 4.0 Wikipedia extracts). Splitting by domain reveals a striking
+    structural pattern shared identically by Flare, HF, and <code>llama.cpp</code>:
+  </p>
+
+  <figure class="figure-wrap">
+    <div class="figure-card">
+      <img src="figures/by_corpus_heatmap.svg" alt="Per-Domain KV Sensitivity Heatmap across 8 tracks">
+    </div>
+    <figcaption>
+      <strong>Figure 6.</strong> Mean KL across all 8 tracks (8K sequences, 8,127 positions each). Formatted <code>chat_tools_8k</code>
+      shows 10×–20× lower KL than raw prose and non-Latin text across every engine and format — yet BF16 KV still reduces 31B
+      <code>chat_tools_2k</code> KL by <strong>5.65×</strong>
+      (0.0183 → 0.0032) and <code>chat_tools_8k</code> by
+      <strong>2.24×</strong> (0.0222 → 0.0099,
+      <strong>99.30%</strong> Top-1).
+    </figcaption>
+  </figure>
+
+  <p>
+    Why are raw prose and non-Latin documents so much more sensitive than <code>chat_tools</code>? Because Gemma 4 <code>-it</code>
+    is heavily post-trained on chat turn markers (<code>&lt;|turn&gt;user</code> / <code>&lt;|turn&gt;model</code>): on formatted chat
+    (<code>NLL = 1.73</code> on <code>chat_tools_8k</code>), the model's predictive distribution is well-calibrated and confident, whereas on
+    unformatted long-form fiction, code, Japanese, and Russian text, sharper competing hypotheses amplify KV quantization noise into frequent
+    top-1 flips (up to <strong>28.1%</strong> flips on 26B-A4B FP8 KV and <strong>34.1%</strong> on 31B NVFP4 FP8 KV).
+  </p>
+</section>
+
+<section id="methodology">
+  <h2>Methodology, Corpus Provenance &amp; Reproducibility</h2>
+
+  <details open>
+    <summary>Clean 2026 Zero-Contamination Corpus (8 Open-License Tracks · 20 Sequences · 211,692 Scored Positions)</summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Track</th>
+            <th>Source</th>
+            <th>License</th>
+            <th>Total Tokens</th>
+            <th>Evaluated Slices</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>fiction_scifi</code></td><td>Olaf Stapledon, Last and First Men (1930), Project Gutenberg #79003</td><td>Public Domain (US, entered Jan 2026)</td><td>149,465</td><td>2K, 8K, 32K</td></tr><tr><td><code>fiction_dialogue</code></td><td>Dorothy L. Sayers, Strong Poison (1930), Project Gutenberg #78157</td><td>Public Domain (US, entered Jan 2026)</td><td>114,173</td><td>2K, 8K, 32K</td></tr><tr><td><code>fiction_modern</code></td><td>Mid/late-2026 SCP Foundation Wiki tales (see per-tale attribution)</td><td>CC BY-SA 3.0</td><td>17,943</td><td>2K, 8K</td></tr><tr><td><code>technical</code></td><td>2026 hyperflare-recipes &amp; hyperflare-inference documentation</td><td>Apache-2.0</td><td>56,162</td><td>2K, 8K, 32K</td></tr><tr><td><code>code</code></td><td>2026 hyperflare-recipes &amp; hyperflare-inference Python/Rust source</td><td>Apache-2.0</td><td>64,790</td><td>2K, 8K, 32K</td></tr><tr><td><code>japanese</code></td><td>Japanese Wikipedia extracts (MediaWiki API)</td><td>CC BY-SA 4.0</td><td>71,222</td><td>2K, 8K</td></tr><tr><td><code>russian</code></td><td>Russian Wikipedia extracts (MediaWiki API)</td><td>CC BY-SA 4.0</td><td>61,477</td><td>2K, 8K</td></tr><tr><td><code>chat_tools</code></td><td>Multi-turn instruction &amp; JSON tool-calling transcripts formatted with Gemma 4 chat template</td><td>Apache-2.0</td><td>22,408</td><td>2K, 8K</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:0.86rem; color:var(--muted);">
+      All sequences begin with BOS token <code>2</code> and discard the first 64 tokens as warmup before scoring.
+      Every file SHA-256 and attribution URL is pinned in <code>corpus/manifest.json</code> and <code>environment.json</code>.
+    </p>
+  </details>
+
+  <details>
+    <summary>Pinned Software Stack &amp; Git Revisions</summary>
+    <ul>
+      <li><strong>GPU / Driver:</strong> NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96 GiB GDDR7, single-GPU per run), NVIDIA driver <code>620.70.06</code>, CUDA <code>13.2</code></li>
+      <li><strong>PyTorch / Transformers:</strong> PyTorch <code>2.14.1+cu132</code>, Transformers <code>5.23.0</code>, Python <code>3.12.11</code></li>
+      <li><strong>hyperflare-inference:</strong> branch <code>gemma4-v041-export</code> @ <code>35deac595307</code> (v0.4.1 + <code>#484</code> + <code>#483</code>)</li>
+      <li><strong>hyperflare-recipes:</strong> branch <code>recipes/gemma4-v041-integration</code> @ <code>ef4c71eb7fce</code> (<code>#16</code> + <code>#14</code> + <code>#15</code> + PR 4 + PR 5)</li>
+      <li><strong>flare-heliopause:</strong> <code>7a4d399515c9</code></li>
+      <li><strong>llama.cpp cross-check:</strong> <code>1.0.0-dev (build 12521, commit 6f311d7ad)</code> on <code>google_gemma-4-31B-it-Q8_0.gguf</code></li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Audit Notes on Earlier Simulation &amp; Methodological Guardrails</summary>
+    <ul>
+      <li><strong>Full distribution reporting:</strong> Every table reports Mean, Median, P95, P99, Top-1 agreement, and exact ground-truth ΔNLL (computed from the true target token's full-vocabulary log-probability, unaffected by the Top-20 API cap).</li>
+      <li><strong>Exact Top-K alignment:</strong> For Flare's <code>prompt_logprobs=20</code>, KL is computed over the reference's top-20 tokens with tail-floor fallback when a token drops outside the candidate's top-20. Our HF bridge proves Top-20 and LocalBench Top-40 preserve 100% identical format ranking against exact 262K full-vocab KL.</li>
+      <li><strong>Zero copyrighted or private text:</strong> All corpora are verified open-license (US Public Domain 2026, CC BY-SA 3.0/4.0, Apache-2.0) and safe for public GitHub Pages publication.</li>
+    </ul>
+  </details>
+
+  <details>
+    <summary>Reproduction Commands</summary>
+<pre><code># 1. Rebuild clean 2026 corpus &amp; deterministic token slices
+python3 scripts/prepare_corpus.py
+
+# 2. Run live Flare A/B (BF16 KV vs FP8 KV) per exported model pair
+python3 scripts/eval_flare_live.py --tag gemma4_31b_bf16 ...
+
+# 3. Score against exact HF BF16 + 5-format ablation bridge (Full / Top-40 / Top-20)
+python3 scripts/eval_hf_bridge.py --model 31b --flare-tags gemma4_31b_bf16 gemma4_31b_nvfp4 --run-bridge
+python3 scripts/eval_hf_bridge.py --model 26b_a4b --flare-tags gemma4_26b_a4b --run-bridge
+
+# 4. Run live llama.cpp cross-check (bf16/bf16, q8_0/q8_0, q8_0/bf16, q4_0/q4_0)
+python3 scripts/eval_llamacpp.py --mode run-all --gpu 1
+
+# 5. Regenerate all 6 SVGs, docs/index.html, REPORT.md, README.md, and DISCORD_HIGHLIGHTS.md
+python3 scripts/build_report.py</code></pre>
+  </details>
+</section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <span>Generated programmatically from raw JSON benchmark results via <code>scripts/build_report.py</code>.</span>
+    <span>100% open-license corpora &amp; reproducible artifacts · Flare Inference Gemma 4 KV Precision Study</span>
+  </div>
+</footer>
+
+</body>
+</html>

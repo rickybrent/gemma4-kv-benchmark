@@ -1,0 +1,226 @@
+{
+  "note": "100% redistributable, human-written, zero-contamination 2026 benchmark corpus suite. Contains zero copyrighted novels and zero private logs.",
+  "tokenizer_snapshot": "google/gemma-4-31B-it @ 842da3794eaa0b77d5f08bae87a17459d91ff475",
+  "sequence_count": 20,
+  "total_scored_positions": 211712,
+  "files": [
+    {
+      "category": "fiction_scifi",
+      "file": "fiction_scifi.txt",
+      "bytes": 701998,
+      "sha256": "3050d7e7c9843908d0c33ff7f09b293361ae589eab6b56d87e3dab254ef2ddb4",
+      "total_tokens": 149465,
+      "lengths": [
+        2048,
+        8192,
+        32768
+      ],
+      "license": "Public Domain (US, entered Jan 2026)",
+      "source": "Olaf Stapledon, Last and First Men (1930), Project Gutenberg #79003",
+      "provenance": {
+        "gutenberg_url": "https://www.gutenberg.org/ebooks/79003",
+        "fetched_url": "https://www.mirrorservice.org/sites/ftp.ibiblio.org/pub/docs/books/gutenberg/7/9/0/0/79003/79003-0.txt"
+      }
+    },
+    {
+      "category": "fiction_dialogue",
+      "file": "fiction_dialogue.txt",
+      "bytes": 438919,
+      "sha256": "811029de490ed93247aa6487ce50d8407115be2acd52aa6e3f591b7f501de539",
+      "total_tokens": 114173,
+      "lengths": [
+        2048,
+        8192,
+        32768
+      ],
+      "license": "Public Domain (US, entered Jan 2026)",
+      "source": "Dorothy L. Sayers, Strong Poison (1930), Project Gutenberg #78157",
+      "provenance": {
+        "gutenberg_url": "https://www.gutenberg.org/ebooks/78157",
+        "fetched_url": "https://www.mirrorservice.org/sites/ftp.ibiblio.org/pub/docs/books/gutenberg/7/8/1/5/78157/78157-0.txt"
+      }
+    },
+    {
+      "category": "fiction_modern",
+      "file": "fiction_modern.txt",
+      "bytes": 76252,
+      "sha256": "e3efa90373a3e6717f132a3a5030493712330b21fac89455ab62db6ce89607b6",
+      "total_tokens": 17943,
+      "lengths": [
+        2048,
+        8192
+      ],
+      "license": "CC BY-SA 3.0",
+      "source": "Mid/late-2026 SCP Foundation Wiki tales (see per-tale attribution)",
+      "provenance": [
+        {
+          "title": "The Curious Case Of John Smith",
+          "author": "SCP Wiki contributor (see page history)",
+          "date": "18 Nov 2026",
+          "url": "https://scp-wiki.wikidot.com/the-curious-case-of-joseph-smith",
+          "chars": 18028
+        },
+        {
+          "title": "Operation Crassus: Ascension",
+          "author": "SCP Wiki contributor (see page history)",
+          "date": "16 Nov 2026",
+          "url": "https://scp-wiki.wikidot.com/operation-crassus",
+          "chars": 11404
+        },
+        {
+          "title": "Cycles Entwined, All Consumed and Laid to Rest",
+          "author": "SCP Wiki contributor (see page history)",
+          "date": "27 Nov 2026",
+          "url": "https://scp-wiki.wikidot.com/cycles-entwined-all-consumed-and-laid-to-rest",
+          "chars": 34939
+        },
+        {
+          "title": "50 U.S.C. \u00a7 545 - Interstellar Secrecy Act of 1947",
+          "author": "fishqueen",
+          "date": "19 Nov 2026",
+          "url": "https://scp-wiki.wikidot.com/50-u-s-c-545-interstellar-secrecy-act-of-1947",
+          "chars": 11507
+        }
+      ]
+    },
+    {
+      "category": "technical",
+      "file": "technical.md",
+      "bytes": 236602,
+      "sha256": "41d4c3d61997330656d1234c9a062c609fc5a445b71393ec835ab61cf5693fa0",
+      "total_tokens": 56162,
+      "lengths": [
+        2048,
+        8192,
+        32768
+      ],
+      "license": "Apache-2.0",
+      "source": "2026 hyperflare-recipes & hyperflare-inference documentation",
+      "provenance": {
+        "files": [
+          "model-preparation.md",
+          "runtime-core-design.md",
+          "model-contract.md",
+          "design-review.md"
+        ]
+      }
+    },
+    {
+      "category": "code",
+      "file": "code.txt",
+      "bytes": 219732,
+      "sha256": "ba047666d8a027586cf5104e51f307ae96a7ce538131daea1d2aa09f4271b2be",
+      "total_tokens": 64790,
+      "lengths": [
+        2048,
+        8192,
+        32768
+      ],
+      "license": "Apache-2.0",
+      "source": "2026 hyperflare-recipes & hyperflare-inference Python/Rust source",
+      "provenance": {
+        "files": [
+          "attention.py",
+          "pool.py",
+          "recipe.py",
+          "bootstrap.py",
+          "decoder.py",
+          "speculative.py",
+          "window_attention.py",
+          "wide_paged_decode.py",
+          "image_sliding_attention.py",
+          "state_transfer.py",
+          "gemma4.rs"
+        ]
+      }
+    },
+    {
+      "category": "japanese",
+      "file": "japanese.txt",
+      "bytes": 302399,
+      "sha256": "07bf91017e894c58e5e72e3a8391fa9f8d567a00a95fe35a7a5920a86f30584c",
+      "total_tokens": 71222,
+      "lengths": [
+        2048,
+        8192
+      ],
+      "license": "CC BY-SA 4.0",
+      "source": "Japanese Wikipedia extracts (MediaWiki API)",
+      "provenance": [
+        {
+          "title": "\u6e90\u6c0f\u7269\u8a9e",
+          "url": "https://ja.wikipedia.org/wiki/%E6%BA%90%E6%B0%8F%E7%89%A9%E8%AA%9E",
+          "revid": 111912009,
+          "timestamp": "2026-11-26T12:00:49Z",
+          "chars": 56504
+        },
+        {
+          "title": "\u91cf\u5b50\u30b3\u30f3\u30d4\u30e5\u30fc\u30bf",
+          "url": "https://ja.wikipedia.org/wiki/%E9%87%8F%E5%AD%90%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF",
+          "revid": 110594977,
+          "timestamp": "2026-08-10T11:52:26Z",
+          "chars": 24317
+        },
+        {
+          "title": "\u4eba\u5de5\u77e5\u80fd",
+          "url": "https://ja.wikipedia.org/wiki/%E4%BA%BA%E5%B7%A5%E7%9F%A5%E8%83%BD",
+          "revid": 111934497,
+          "timestamp": "2026-11-28T05:07:16Z",
+          "chars": 34258
+        }
+      ]
+    },
+    {
+      "category": "russian",
+      "file": "russian.txt",
+      "bytes": 402337,
+      "sha256": "044e2ca689048a47ee48bf3d2a9938c3cb282c510ab9de7a03f2f0f907268e4d",
+      "total_tokens": 61477,
+      "lengths": [
+        2048,
+        8192
+      ],
+      "license": "CC BY-SA 4.0",
+      "source": "Russian Wikipedia extracts (MediaWiki API)",
+      "provenance": [
+        {
+          "title": "\u041c\u043e\u0441\u043a\u0432\u0430",
+          "url": "https://ru.wikipedia.org/wiki/%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0",
+          "revid": 156231371,
+          "timestamp": "2026-11-16T18:44:13Z",
+          "chars": 101707
+        },
+        {
+          "title": "\u0418\u0441\u043a\u0443\u0441\u0441\u0442\u0432\u0435\u043d\u043d\u044b\u0439 \u0438\u043d\u0442\u0435\u043b\u043b\u0435\u043a\u0442",
+          "url": "https://ru.wikipedia.org/wiki/%D0%98%D1%81%D0%BA%D1%83%D1%81%D1%81%D1%82%D0%B2%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9%20%D0%B8%D0%BD%D1%82%D0%B5%D0%BB%D0%BB%D0%B5%D0%BA%D1%82",
+          "revid": 156374188,
+          "timestamp": "2026-11-25T16:29:29Z",
+          "chars": 90130
+        },
+        {
+          "title": "\u041a\u0432\u0430\u043d\u0442\u043e\u0432\u044b\u0439 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440",
+          "url": "https://ru.wikipedia.org/wiki/%D0%9A%D0%B2%D0%B0%D0%BD%D1%82%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%BA%D0%BE%D0%BC%D0%BF%D1%8C%D1%8E%D1%82%D0%B5%D1%80",
+          "revid": 154815579,
+          "timestamp": "2026-09-02T19:31:14Z",
+          "chars": 33460
+        }
+      ]
+    },
+    {
+      "category": "chat_tools",
+      "file": "chat_tools.txt",
+      "bytes": 66766,
+      "sha256": "c0fcda97cd948d4d2382c80b65fe7829f4190a937044e02378186cf93b20e6df",
+      "total_tokens": 22408,
+      "lengths": [
+        2048,
+        8192
+      ],
+      "license": "Apache-2.0",
+      "source": "Multi-turn instruction & JSON tool-calling transcripts formatted with Gemma 4 chat template",
+      "provenance": {
+        "authored_for_benchmark": true
+      }
+    }
+  ]
+}

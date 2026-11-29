@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" width="980" height="440" role="img" aria-label="Single-GPU KV Capacity and Decode Throughput Across Context Lengths">
+  <title>Single-GPU KV Capacity and Decode Throughput Across Context Lengths</title>
+  <rect width="980" height="440" fill="#ffffff" rx="8"/>
+  <text x="28.0" y="34.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="16" font-weight="700" fill="#0f172a" text-anchor="start" >The Systems Unlock (#16 + #484 + #15 + PR 5): Single-GPU Capacity &amp; Decode Speed</text>
+  <text x="28.0" y="54.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11.5" font-weight="400" fill="#64748b" text-anchor="start" >Measured live on 1× NVIDIA RTX PRO 6000 Blackwell (96 GiB GDDR7), --max-concurrency 4, --mtp-draft-tokens 0</text>
+  <text x="68.0" y="86.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="12.2" font-weight="700" fill="#0f172a" text-anchor="start" >A. Single-GPU KV Cache Capacity (Tokens, 96 GiB VRAM)</text>
+  <rect x="68.0" y="114.0" width="396.0" height="232.0" fill="#f8fafc" rx="4" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="68.0" y1="292.4" x2="464.0" y2="292.4" stroke="#d97706" stroke-width="1.4" stroke-dasharray="5,3"/>
+  <text x="61.0" y="295.9" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="700" fill="#d97706" text-anchor="end" >262K</text>
+  <line x1="68.0" y1="256.6" x2="464.0" y2="256.6" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="61.0" y="260.1" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="500" fill="#64748b" text-anchor="end" >500K</text>
+  <line x1="68.0" y1="218.0" x2="464.0" y2="218.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="61.0" y="221.5" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="500" fill="#64748b" text-anchor="end" >1M</text>
+  <line x1="68.0" y1="179.5" x2="464.0" y2="179.5" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="61.0" y="183.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="500" fill="#64748b" text-anchor="end" >2M</text>
+  <line x1="68.0" y1="128.6" x2="464.0" y2="128.6" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="61.0" y="132.1" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="500" fill="#64748b" text-anchor="end" >5M</text>
+  <line x1="68.0" y1="346.0" x2="464.0" y2="346.0" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="140.0" y="94.0" width="11.0" height="11.0" fill="#2563eb" rx="2"/>
+  <text x="156.0" y="104.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.2" font-weight="600" fill="#334155" text-anchor="start" >BF16 KV (Lossless)</text>
+  <rect x="288.0" y="94.0" width="11.0" height="11.0" fill="#94a3b8" rx="2"/>
+  <text x="304.0" y="104.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.2" font-weight="600" fill="#334155" text-anchor="start" >FP8 E4M3 KV</text>
+  <rect x="91.0" y="268.8" width="40.0" height="77.2" fill="#2563eb" rx="3"/>
+  <text x="111.0" y="263.8" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="700" fill="#2563eb" text-anchor="middle" >401K</text>
+  <rect x="137.0" y="226.6" width="40.0" height="119.4" fill="#94a3b8" rx="3"/>
+  <text x="157.0" y="221.6" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="700" fill="#475569" text-anchor="middle" >857K</text>
+  <text x="134.0" y="363.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle" >31B BF16</text>
+  <text x="134.0" y="377.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="middle" >(Dense)</text>
+  <text x="134.0" y="393.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.6" font-weight="700" fill="#2563eb" text-anchor="middle" >BF16: 1.53× 262K</text>
+  <rect x="223.0" y="232.8" width="40.0" height="113.2" fill="#2563eb" rx="3"/>
+  <text x="243.0" y="227.8" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="700" fill="#2563eb" text-anchor="middle" >766K</text>
+  <rect x="269.0" y="192.4" width="40.0" height="153.6" fill="#94a3b8" rx="3"/>
+  <text x="289.0" y="187.4" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="700" fill="#475569" text-anchor="middle" >1.59M</text>
+  <text x="266.0" y="363.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle" >31B NVFP4</text>
+  <text x="266.0" y="377.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="middle" >(FP4 Wts)</text>
+  <text x="266.0" y="393.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.6" font-weight="700" fill="#2563eb" text-anchor="middle" >BF16: 2.92× 262K</text>
+  <rect x="355.0" y="170.2" width="40.0" height="175.8" fill="#2563eb" rx="3"/>
+  <text x="375.0" y="165.2" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="700" fill="#2563eb" text-anchor="middle" >2.36M</text>
+  <rect x="401.0" y="131.0" width="40.0" height="215.0" fill="#94a3b8" rx="3"/>
+  <text x="421.0" y="126.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.8" font-weight="700" fill="#475569" text-anchor="middle" >4.79M</text>
+  <text x="398.0" y="363.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle" >26B-A4B</text>
+  <text x="398.0" y="377.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="middle" >(MoE)</text>
+  <text x="398.0" y="393.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.6" font-weight="700" fill="#2563eb" text-anchor="middle" >BF16: 9.02× 262K</text>
+  <line x1="68.0" y1="292.4" x2="464.0" y2="292.4" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <rect x="182.0" y="283.4" width="108.0" height="17.0" fill="#fffbeb" rx="4" stroke="#d97706" stroke-width="0.8"/>
+  <text x="236.0" y="295.4" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="8.8" font-weight="700" fill="#d97706" text-anchor="middle" >1× Full 262K Context</text>
+  <text x="536.0" y="86.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="12.2" font-weight="700" fill="#0f172a" text-anchor="start" >B. Live C1 Decode Speed Across 0K–128K Context (tok/s)</text>
+  <rect x="536.0" y="114.0" width="418.0" height="232.0" fill="#f8fafc" rx="4" stroke="#e2e8f0" stroke-width="1"/>
+  <line x1="536.0" y1="346.0" x2="954.0" y2="346.0" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="528.0" y="350.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10" font-weight="500" fill="#64748b" text-anchor="end" >0</text>
+  <line x1="536.0" y1="308.6" x2="954.0" y2="308.6" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="528.0" y="312.6" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10" font-weight="500" fill="#64748b" text-anchor="end" >25</text>
+  <line x1="536.0" y1="271.2" x2="954.0" y2="271.2" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="528.0" y="275.2" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10" font-weight="500" fill="#64748b" text-anchor="end" >50</text>
+  <line x1="536.0" y1="233.7" x2="954.0" y2="233.7" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="528.0" y="237.7" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10" font-weight="500" fill="#64748b" text-anchor="end" >75</text>
+  <line x1="536.0" y1="196.3" x2="954.0" y2="196.3" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="528.0" y="200.3" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10" font-weight="500" fill="#64748b" text-anchor="end" >100</text>
+  <line x1="536.0" y1="158.9" x2="954.0" y2="158.9" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="528.0" y="162.9" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10" font-weight="500" fill="#64748b" text-anchor="end" >125</text>
+  <line x1="536.0" y1="121.5" x2="954.0" y2="121.5" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="528.0" y="125.5" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="10" font-weight="500" fill="#64748b" text-anchor="end" >150</text>
+  <line x1="536.0" y1="346.0" x2="954.0" y2="346.0" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="569.4" y="364.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle" >0K</text>
+  <text x="640.5" y="364.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle" >16K</text>
+  <text x="711.6" y="364.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle" >32K</text>
+  <text x="782.6" y="364.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle" >64K</text>
+  <text x="853.7" y="364.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle" >128K</text>
+  <line x1="548.0" y1="99.0" x2="566.0" y2="99.0" stroke="#0f172a" stroke-width="2.5"/>
+  <text x="571.0" y="103.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="600" fill="#334155" text-anchor="start" >Solid = BF16 KV</text>
+  <line x1="684.0" y1="99.0" x2="702.0" y2="99.0" stroke="#0f172a" stroke-width="2.2" stroke-dasharray="5,3"/>
+  <text x="707.0" y="103.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="600" fill="#334155" text-anchor="start" >Dashed = FP8 KV</text>
+  <line x1="569.4" y1="137.9" x2="640.5" y2="147.7" stroke="#059669" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="640.5" y1="147.7" x2="711.6" y2="153.1" stroke="#059669" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="711.6" y1="153.1" x2="782.6" y2="165.3" stroke="#059669" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="782.6" y1="165.3" x2="853.7" y2="184.0" stroke="#059669" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <circle cx="569.4" cy="137.9" r="2.8" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="640.5" cy="147.7" r="2.8" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="711.6" cy="153.1" r="2.8" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="782.6" cy="165.3" r="2.8" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="853.7" cy="184.0" r="2.8" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <line x1="569.4" y1="139.0" x2="640.5" y2="153.4" stroke="#059669" stroke-width="2.8"/>
+  <line x1="640.5" y1="153.4" x2="711.6" y2="161.6" stroke="#059669" stroke-width="2.8"/>
+  <line x1="711.6" y1="161.6" x2="782.6" y2="178.2" stroke="#059669" stroke-width="2.8"/>
+  <line x1="782.6" y1="178.2" x2="853.7" y2="202.8" stroke="#059669" stroke-width="2.8"/>
+  <circle cx="569.4" cy="139.0" r="4.0" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="640.5" cy="153.4" r="4.0" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="711.6" cy="161.6" r="4.0" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="782.6" cy="178.2" r="4.0" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="853.7" cy="202.8" r="4.0" fill="#059669" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="861.7" y="200.8" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.5" font-weight="700" fill="#059669" text-anchor="start" >26B-A4B MoE</text>
+  <text x="861.7" y="212.3" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.0" font-weight="600" fill="#475569" text-anchor="start" >95.7 (-11.6%)</text>
+  <text x="569.4" y="131.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="700" fill="#059669" text-anchor="middle" >138.3</text>
+  <line x1="569.4" y1="280.1" x2="640.5" y2="282.7" stroke="#7c3aed" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="640.5" y1="282.7" x2="711.6" y2="284.6" stroke="#7c3aed" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="711.6" y1="284.6" x2="782.6" y2="287.6" stroke="#7c3aed" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="782.6" y1="287.6" x2="853.7" y2="293.0" stroke="#7c3aed" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <circle cx="569.4" cy="280.1" r="2.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="640.5" cy="282.7" r="2.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="711.6" cy="284.6" r="2.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="782.6" cy="287.6" r="2.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="853.7" cy="293.0" r="2.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <line x1="569.4" y1="280.9" x2="640.5" y2="284.6" stroke="#7c3aed" stroke-width="2.8"/>
+  <line x1="640.5" y1="284.6" x2="711.6" y2="287.6" stroke="#7c3aed" stroke-width="2.8"/>
+  <line x1="711.6" y1="287.6" x2="782.6" y2="292.1" stroke="#7c3aed" stroke-width="2.8"/>
+  <line x1="782.6" y1="292.1" x2="853.7" y2="299.9" stroke="#7c3aed" stroke-width="2.8"/>
+  <circle cx="569.4" cy="280.9" r="4.0" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="640.5" cy="284.6" r="4.0" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="711.6" cy="287.6" r="4.0" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="782.6" cy="292.1" r="4.0" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="853.7" cy="299.9" r="4.0" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="861.7" y="285.9" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.5" font-weight="700" fill="#7c3aed" text-anchor="start" >31B NVFP4</text>
+  <text x="861.7" y="297.4" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.0" font-weight="600" fill="#475569" text-anchor="start" >30.8 (-13.0%)</text>
+  <text x="569.4" y="272.9" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="700" fill="#7c3aed" text-anchor="middle" >43.5</text>
+  <line x1="569.4" y1="309.0" x2="640.5" y2="309.9" stroke="#2563eb" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="640.5" y1="309.9" x2="711.6" y2="310.5" stroke="#2563eb" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="711.6" y1="310.5" x2="782.6" y2="310.5" stroke="#2563eb" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <line x1="782.6" y1="310.5" x2="853.7" y2="313.5" stroke="#2563eb" stroke-width="2.0" stroke-dasharray="5,3"/>
+  <circle cx="569.4" cy="309.0" r="2.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="640.5" cy="309.9" r="2.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="711.6" cy="310.5" r="2.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="782.6" cy="310.5" r="2.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="853.7" cy="313.5" r="2.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <line x1="569.4" y1="309.0" x2="640.5" y2="310.4" stroke="#2563eb" stroke-width="2.8"/>
+  <line x1="640.5" y1="310.4" x2="711.6" y2="311.4" stroke="#2563eb" stroke-width="2.8"/>
+  <line x1="711.6" y1="311.4" x2="782.6" y2="312.0" stroke="#2563eb" stroke-width="2.8"/>
+  <line x1="782.6" y1="312.0" x2="853.7" y2="316.2" stroke="#2563eb" stroke-width="2.8"/>
+  <circle cx="569.4" cy="309.0" r="4.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="640.5" cy="310.4" r="4.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="711.6" cy="311.4" r="4.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="782.6" cy="312.0" r="4.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="853.7" cy="316.2" r="4.0" fill="#2563eb" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="861.7" y="320.2" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.5" font-weight="700" fill="#2563eb" text-anchor="start" >31B BF16</text>
+  <text x="861.7" y="331.7" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.0" font-weight="600" fill="#475569" text-anchor="start" >19.9 (-8.3%)</text>
+  <text x="569.4" y="301.0" font-family='"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace' font-size="9.2" font-weight="700" fill="#2563eb" text-anchor="middle" >24.7</text>
+  <text x="28.0" y="426.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="9.8" font-weight="400" fill="#64748b" text-anchor="start" >With #16 (sliding-window circular buffer) and #15 (wide_paged_decode BF16 tactics), lossless BF16 KV fits 1.53×–9.0× full 262K on 1 GPU at ≤13% 128K decode cost.</text>
+</svg>
