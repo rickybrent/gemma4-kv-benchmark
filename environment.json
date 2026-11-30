@@ -13,19 +13,19 @@
       "head": "35deac59530752db451603c03e7b665f5f43e1c1",
       "prs_included": [
         "v0.4.1 base (c9935887)",
-        "PR #484: BF16 KV cache dtype support in Flare runtime & export (822eec38)",
-        "PR #483: Gemma 4 vision/multimodal export support (c3c6c83c)"
+        "PR #484: Stride state_transfer._copy_rows tiles within CUDA's gridDim.y limit (822eec38)",
+        "PR #483: Add Gemma 4 image preparation, Bracketed patch-width metadata, and atomic spans (c3c6c83c)"
       ]
     },
     "hyperflare-recipes": {
       "branch": "recipes/gemma4-v041-integration",
       "head": "ef4c71eb7fcea4926806b2929e605530984937f8",
       "prs_included": [
-        "PR #16: Sliding-window KV cache circular-buffer allocation fix",
-        "PR #14: Gemma 4 31B/26B recipe fixes",
-        "PR #15: b12x wide_paged_decode BF16 tactics (BLOCK_N <= 32)",
-        "PR 4 (draft): Gemma 4 export & attention cleanup",
-        "PR 5 (draft): --kv-cache-dtype bf16 CLI/recipe support"
+        "PR #16: Store Gemma 4 sliding-window KV caches in circular continuation rows (d126b87)",
+        "PR #14: Add Gemma 4 vision encoder (wired on this branch as 89caef1)",
+        "PR #15: Add split-KV paged decode and verify attention for 512-dim global heads (1ea5e4d; wide_paged_decode BF16 tactics at BLOCK_N <= 32)",
+        "PR 5 (draft, local commit e8c6306): Add --kv-cache-dtype bf16 support for Gemma 4 circular sliding and paged global KV",
+        "PR 4 (draft): Gemma 4 export & attention cleanup"
       ]
     },
     "flare-heliopause": "7a4d399515c9"
@@ -63,7 +63,7 @@
     "fiction_modern.txt": "e3efa90373a3e6717f132a3a5030493712330b21fac89455ab62db6ce89607b6",
     "fiction_scifi.txt": "3050d7e7c9843908d0c33ff7f09b293361ae589eab6b56d87e3dab254ef2ddb4",
     "japanese.txt": "07bf91017e894c58e5e72e3a8391fa9f8d567a00a95fe35a7a5920a86f30584c",
-    "manifest.json": "2851be090c1763ae6dac01def48bedb5b82b834de3dd29a5c46ceb199d24345c",
+    "manifest.json": "9334c76176efda7a797f89778c094f0849c1733e924e4b9d4a78825cc7c63c86",
     "russian.txt": "044e2ca689048a47ee48bf3d2a9938c3cb282c510ab9de7a03f2f0f907268e4d",
     "sequences.json": "56c625842f156f1717d148adaa7fef47c46792ec418d013d3b74b18b93171a50",
     "technical.md": "41d4c3d61997330656d1234c9a062c609fc5a445b71393ec835ab61cf5693fa0"

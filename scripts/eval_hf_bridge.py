@@ -5,9 +5,9 @@ Does two jobs for each base model (google/gemma-4-31B-it, google/gemma-4-26B-A4B
   1. Exact HF BF16 scoring of ALL live Flare .npz prompt_logprobs (2K, 8K, 32K) +
      decode-path teacher-forced logprobs + greedy 128-tok outputs (including NVFP4 on 31B!).
      Uses chunked lm_head projection so 32K forward passes never OOM on 96 GiB.
-  2. Format-ablation bridge on 2K & 8K sequences (16 sequences = 80,896 scored positions):
+  2. Format-ablation bridge on 2K & 8K sequences (16 sequences = 80,880 scored positions):
      BF16 (ref), FP8 E4M3, Q8_0 (true FP16 block-32 scale, 1.0625 B/elem),
-     E4M3 K / BF16 V, BF16 K / E4M3 V, Q8 K / BF16 V — computing ALL THREE KL definitions
+     E4M3 K / BF16 V, BF16 K / E4M3 V, Q8 K / BF16 V, BF16 K / Q8 V — computing ALL THREE KL definitions
      on identical positions: Full-vocab (262K), Top-40 (LocalBench), Top-20 (Flare API),
      plus exact ground-truth NLL / Perplexity delta and Top-1 agreement!
 """
@@ -70,6 +70,7 @@ BRIDGE_MODES = {
     "e4m3_k": (q_e4m3, None),
     "e4m3_v": (None, q_e4m3),
     "q8_k": (q_q8_fp16scale, None),
+    "q8_v": (None, q_q8_fp16scale),
 }
 
 
@@ -412,7 +413,20 @@ def main() -> None:
     ap.add_argument("--model", choices=["31b", "26b_a4b"], required=True)
     ap.add_argument("--flare-tags", nargs="*", default=[], help="Live Flare tags to score against this HF model")
     ap.add_argument("--run-bridge", action="store_true", help="Run 2K/8K format-ablation bridge (FP8/Q8_0/splits)")
+    ap.add_argument(
+        "--modes",
+        nargs="*",
+        default=None,
+        help="Subset of bridge modes to (re)compute, e.g. --modes q8_v. Existing modes in the output JSON are preserved and merged.",
+    )
     args = ap.parse_args()
+    if args.modes:
+        unknown = [m for m in args.modes if m not in BRIDGE_MODES]
+        if unknown:
+            ap.error(f"unknown bridge modes: {unknown}; choose from {sorted(BRIDGE_MODES)}")
+        bridge_modes = {m: BRIDGE_MODES[m] for m in args.modes}
+    else:
+        bridge_modes = BRIDGE_MODES
 
     snap = resolve_snapshot(args.model)
     sequences = json.loads((CORPUS_DIR / "sequences.json").read_text(encoding="utf-8"))["sequences"]
@@ -441,7 +455,7 @@ def main() -> None:
                 print(f"  Loaded live Flare logprobs: {p.name}", flush=True)
 
     flare_per_seq: dict[str, dict[str, dict]] = {v: {} for v in flare_variants}
-    bridge_per_seq: dict[str, dict[str, dict]] = {m: {} for m in BRIDGE_MODES}
+    bridge_per_seq: dict[str, dict[str, dict]] = {m: {} for m in bridge_modes}
 
     for seq in sequences:
         sid = seq["id"]
@@ -464,9 +478,9 @@ def main() -> None:
             )
             print(f"  [HF vs Flare {sid:22s}] ({time.perf_counter()-t_s:.1f}s) {line}", flush=True)
 
-        # 2. Format-ablation bridge on 2K and 8K sequences (16 sequences = 80,896 scored positions)
+        # 2. Format-ablation bridge on 2K and 8K sequences (16 sequences = 80,880 scored positions)
         if args.run_bridge and seq["length"] <= 8192:
-            for mode, (kq, vq) in BRIDGE_MODES.items():
+            for mode, (kq, vq) in bridge_modes.items():
                 cand_hid = run_hidden(model, ids_t, kq, vq)
                 bst = compare_hidden_bridge(lm_head, softcap, ref_hid, cand_hid, toks)
                 bst["category"] = seq["category"]
@@ -525,6 +539,26 @@ def main() -> None:
         "decode_and_greedy_vs_hf": decode_greedy_vs_hf,
     }
     out_path = RESULTS_DIR / f"hf_eval_{args.model}.json"
+
+    # Merge with any existing report so partial re-runs (e.g. --modes q8_v) never drop
+    # previously computed modes or Flare-vs-HF scoring.
+    if out_path.exists():
+        old = json.loads(out_path.read_text(encoding="utf-8"))
+        for section in ("bridge_aggregate", "bridge_per_sequence"):
+            merged = dict(old.get(section) or {})
+            merged.update(report[section])
+            report[section] = merged
+        if not report["flare_vs_hf_aggregate"]:
+            for section in ("flare_vs_hf_aggregate", "flare_vs_hf_per_sequence"):
+                report[section] = old.get(section) or {}
+        if not report["decode_and_greedy_vs_hf"]:
+            report["decode_and_greedy_vs_hf"] = old.get("decode_and_greedy_vs_hf") or {}
+        if args.model == "26b_a4b":
+            # The 26B file never carries the NVFP4 variants; keep whatever sections were absent.
+            for section in ("flare_vs_hf_aggregate", "flare_vs_hf_per_sequence", "decode_and_greedy_vs_hf"):
+                if not report[section]:
+                    report[section] = old.get(section) or {}
+
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\nSaved HF evaluation & bridge report to {out_path}", flush=True)
 

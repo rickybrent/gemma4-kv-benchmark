@@ -2,7 +2,7 @@
   "note": "100% redistributable, human-written, zero-contamination 2026 benchmark corpus suite. Contains zero copyrighted novels and zero private logs.",
   "tokenizer_snapshot": "google/gemma-4-31B-it @ 842da3794eaa0b77d5f08bae87a17459d91ff475",
   "sequence_count": 20,
-  "total_scored_positions": 211712,
+  "total_scored_positions": 211692,
   "files": [
     {
       "category": "fiction_scifi",

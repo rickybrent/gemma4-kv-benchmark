@@ -3,7 +3,7 @@
 
 Collects:
   1. Prompt-logprobs (top-20 + exact ground-truth target token logprob/rank) across all
-     20 corpus sequences (2K, 8K, 32K = 211,712 scored positions) from BF16-KV and FP8-KV servers.
+     20 corpus sequences (2K, 8K, 32K = 211,692 scored positions) from BF16-KV and FP8-KV servers.
   2. In-engine BF16-KV vs FP8-KV comparison (Top-20 KL, exact NLL/PPL delta, Top-1 agreement).
   3. Decode-path teacher-forced top-20 logprobs (64 prefix-cached 1-token steps after 1.6K and 4.6K
      contexts, strictly exercising PreparedWindowAttention + PreparedWidePagedDecode).
@@ -440,7 +440,7 @@ def main() -> None:
     print(f"=== Live Flare A/B [{args.tag}]: BF16={bf16_mid} ({args.bf16_url}) vs FP8={fp8_mid} ({args.fp8_url}) ===", flush=True)
 
     # 1. Prompt logprobs across all 20 sequences
-    print("\n[1/3] Collecting prompt_logprobs (20 sequences, 211,712 scored positions) ...", flush=True)
+    print("\n[1/3] Collecting prompt_logprobs (20 sequences, 211,692 scored positions) ...", flush=True)
     bf16_arr = collect_prompt_logprobs(args.bf16_url, bf16_mid, sequences, RAW_DIR / f"flare_{args.tag}_bf16.npz", f"{args.tag}/bf16")
     fp8_arr = collect_prompt_logprobs(args.fp8_url, fp8_mid, sequences, RAW_DIR / f"flare_{args.tag}_fp8.npz", f"{args.tag}/fp8")
 

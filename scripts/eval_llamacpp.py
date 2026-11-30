@@ -253,7 +253,7 @@ def run_all(server_bin: str, gguf_path: str, port: int, gpu: str) -> None:
         lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
         interesting = [
             ln.strip() for ln in lines
-            if any(k in ln.lower() for k in ("kv_cache", "hadamard", "rotat", "cache_type", "kv buffer"))
+            if any(k in ln.lower() for k in ("kv_cache", "hadamard", "rotat", "cache_type", "kv buffer", "flash_attn_ext_vec", "kv_unified", "cache size"))
         ]
         server_notes[vname] = interesting[:20]
 

@@ -790,9 +790,51 @@
   },
   "gguf_file": "google_gemma-4-31B-it-Q8_0.gguf",
   "server_notes": {
-    "bf16_bf16": [],
-    "q8_0_q8_0": [],
-    "q8_0_bf16": [],
-    "q4_0_q4_0": []
+    "bf16_bf16": [
+      "0.09.065.722 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'",
+      "0.20.516.098 W srv         alloc:  - prompt state size 25730.354 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.30.477.766 W srv         alloc:  - prompt state size 25730.354 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.39.880.051 W srv         alloc:  - prompt state size 25730.354 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.48.992.834 W srv         alloc:  - prompt state size 25730.354 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.57.875.898 W srv         alloc:  - prompt state size 25730.354 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.06.759.547 W srv         alloc:  - prompt state size 25730.354 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.15.518.194 W srv         alloc:  - prompt state size 25730.354 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.24.240.321 W srv         alloc:  - prompt state size 25730.354 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.34.028.513 W srv         alloc:  - prompt state size 25964.763 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.43.519.263 W srv         alloc:  - prompt state size 25964.763 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.52.879.501 W srv         alloc:  - prompt state size 25964.763 MiB exceeds cache size limit 8192.000 MiB, skipping"
+    ],
+    "q8_0_q8_0": [
+      "0.07.478.109 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'",
+      "0.13.097.235 W srv         alloc:  - prompt state size 13669.453 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.18.255.316 W srv         alloc:  - prompt state size 13669.453 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.23.529.876 W srv         alloc:  - prompt state size 13669.453 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.28.734.645 W srv         alloc:  - prompt state size 13669.453 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.33.959.970 W srv         alloc:  - prompt state size 13669.453 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.39.130.351 W srv         alloc:  - prompt state size 13669.453 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.44.387.652 W srv         alloc:  - prompt state size 13669.453 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.49.661.870 W srv         alloc:  - prompt state size 13669.453 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.55.958.240 W srv         alloc:  - prompt state size 13793.999 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.02.335.133 W srv         alloc:  - prompt state size 13793.999 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.08.840.807 W srv         alloc:  - prompt state size 13793.999 MiB exceeds cache size limit 8192.000 MiB, skipping"
+    ],
+    "q8_0_bf16": [
+      "0.03.458.879 W ggml_cuda_flash_attn_ext_vec: no FlashAttention vector kernel compiled for K/V types q8_0-bf16, converting K and V to f16 instead (slow). Add \"q8_0-bf16\" to GGML_CUDA_FA_QUANTS to compile it.",
+      "0.03.522.854 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'",
+      "0.10.629.751 W srv         alloc:  - prompt state size 19699.903 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.17.330.392 W srv         alloc:  - prompt state size 19699.903 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.23.973.403 W srv         alloc:  - prompt state size 19699.903 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.30.619.266 W srv         alloc:  - prompt state size 19699.903 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.37.224.325 W srv         alloc:  - prompt state size 19699.903 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.43.872.650 W srv         alloc:  - prompt state size 19699.903 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.50.510.038 W srv         alloc:  - prompt state size 19699.903 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "0.57.127.859 W srv         alloc:  - prompt state size 19699.903 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.04.972.368 W srv         alloc:  - prompt state size 19879.381 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.12.718.703 W srv         alloc:  - prompt state size 19879.381 MiB exceeds cache size limit 8192.000 MiB, skipping",
+      "1.20.493.395 W srv         alloc:  - prompt state size 19879.381 MiB exceeds cache size limit 8192.000 MiB, skipping"
+    ],
+    "q4_0_q4_0": [
+      "0.03.441.482 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'"
+    ]
   }
 }

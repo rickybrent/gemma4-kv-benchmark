@@ -1,14 +1,14 @@
 # Gemma 4 KV Cache Precision in Flare Inference
 
-> **Empirical quality, capacity, and throughput study** comparing lossless `--kv-cache-dtype bf16` vs default unit-scale FP8 E4M3 KV caches on live Flare Inference engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 ground truth, a 5-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.
+> **Empirical quality, capacity, and throughput study** comparing lossless `--kv-cache-dtype bf16` vs default unit-scale FP8 E4M3 KV caches on live Flare Inference engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 ground truth, a 6-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.
 
 ## Headline Findings
 
 - **31B BF16 Dense (Live Flare vs HF BF16, 211,692 positions):** Switching to `--kv-cache-dtype bf16` cuts mean Top-20 KL by **2.61×** (`0.2417` → `0.0926`), **median KL by 5.64×** (`0.01214` → `0.00215`), and **P95 KL by 4.16×** (`1.220` → `0.293`), while cutting top-1 token flips in half (`85.73%` → `92.63%`) and eliminating 32K perplexity drift (`ΔNLL = +0.161` / `+17.5%` PPL → `+0.011`).
 - **26B-A4B MoE:** Pure in-engine KV drift is **1.66× worse** than 31B Dense (`0.401` vs `0.242`) because KV perturbations flip MoE top-k expert routing. BF16 KV cuts live KL vs HF by **1.64×** (`0.3982` → `0.2431`) and holds ground-truth ΔNLL to **`-0.00009`**.
 - **31B NVFP4:** NVFP4 weights dominate total distance vs HF BF16 (`0.696` with BF16 KV vs `0.747` with FP8 KV), yet *within* the NVFP4 engine FP8 KV induces **`0.655`** KL and flips **26.9%** of top-1 tokens. Lossless BF16 KV eliminates that drift while retaining **765,952 KV tokens (2.92× 262K)** on a single GPU.
-- **Not Flare-specific (Live `llama.cpp` cross-check):** On `google_gemma-4-31B-it-Q8_0.gguf`, `llama.cpp` shows `0.1947` Top-40 KL on `q8_0/q8_0` and `0.3643` on `q4_0/q4_0` (matching unscaled FP8 E4M3's damage band), while `q8_0/bf16` cuts KL by **3.28×** to `0.0594`.
-- **Single-GPU Systems Unlock (`#16` + `#484` + `#15` + `PR 5`):** On 1× 96 GiB RTX PRO 6000 Blackwell, BF16 KV fits **401,408 tokens** (31B BF16, 1.53× 262K), **765,952 tokens** (31B NVFP4, 2.92× 262K), and **2,363,392 tokens** (26B-A4B MoE, 9.0× 262K), with only **-8.3%** (31B BF16), **-11.6%** (26B-A4B), and **-13.0%** (31B NVFP4) C1 decode overhead at 128K context.
+- **Not Flare-specific (Live `llama.cpp` cross-check):** On `google_gemma-4-31B-it-Q8_0.gguf`, `llama.cpp` shows `0.1947` Top-40 KL on `q8_0/q8_0` and `0.3643` on `q4_0/q4_0` (a directional damage-band match with unscaled FP8 E4M3's `0.3076` — note this compares GGUF Q8_0 *weights* against an HF BF16-weights measurement, so it is not a single-variable comparison), while `q8_0/bf16` cuts KL by **3.28×** to `0.0594`.
+- **Single-GPU Systems Unlock (`#16` + `#15` + `PR 5`):** On 1× 96 GiB RTX PRO 6000 Blackwell, BF16 KV fits **401,408 tokens** (31B BF16, 1.53× 262K), **765,952 tokens** (31B NVFP4, 2.92× 262K), and **2,363,392 tokens** (26B-A4B MoE, 9.0× 262K), with only **-8.3%** (31B BF16), **-11.6%** (26B-A4B), and **-13.0%** (31B NVFP4) C1 decode overhead at 128K context — that is, BF16-KV decode vs FP8-KV decode *at the same 128K context* (each cache still decodes slower as context grows: e.g. 31B BF16 24.7 → 19.9 tok/s from 0K to 128K).
 
 ---
 
@@ -64,6 +64,8 @@
 | `q8_0/bf16` | **0.0594** | 0.00232 | 0.163 | 0.0555 | 94.01% | 0.0007 (100.0%) |
 | `q8_0/q8_0` | **0.1947** | 0.00787 | 0.927 | 0.1854 | 88.02% | 0.0010 (100.0%) |
 | `q4_0/q4_0` | **0.3643** | 0.03318 | 1.774 | 0.3502 | 80.08% | 0.0250 (95.3%) |
+
+Note on the `q8_0/bf16` variant: this `llama.cpp` build has no FlashAttention *vector* kernel compiled for `q8_0`+`bf16` K/V types (`ggml_cuda_flash_attn_ext_vec` warning, preserved in `server_notes`), so that variant computes attention through an f16-converted path. The KV *buffers* remain `q8_0` K / `bf16` V — the KL above measures stored-cache quantization error — but the `q8_0/bf16` row reflects a dequantizing attention path rather than a native `q8_0-bf16` kernel.
 
 ---
 

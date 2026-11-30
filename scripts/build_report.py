@@ -191,11 +191,14 @@ def build_html(data: dict) -> str:
         ("e4m3_v", "BF16 K / FP8 E4M3 V", "1.50 B"),
         ("q8_0", "Q8_0 (K + V, block-32)", "1.06 B"),
         ("q8_k", "Q8_0 K / BF16 V", "1.53 B"),
+        ("q8_v", "BF16 K / Q8_0 V", "1.53 B"),
     ]
     for mkey, mlbl, bpe in mode_labels:
+        if mkey not in br31 or mkey not in br26:
+            continue
         m31 = br31[mkey]
         m26 = br26[mkey]
-        hi = ' class="highlight-row"' if mkey in ("q8_0", "q8_k") else ""
+        hi = ' class="highlight-row"' if mkey in ("q8_0", "q8_k", "q8_v") else ""
         bridge_rows.append(
             f"<tr{hi}><td>{e(mlbl)}</td><td>{bpe}</td>"
             f"<td><strong>{m31['full']['kl']['mean']:.4f}</strong></td>"
@@ -310,7 +313,7 @@ def build_html(data: dict) -> str:
     <div class="meta-row">
       <span><strong>Hardware:</strong> 1× RTX PRO 6000 Blackwell (96 GiB)</span>
       <span><strong>Scope:</strong> 211,692 scored positions · 8 zero-contamination 2026 domains · 2K–32K ctx</span>
-      <span><strong>Stack:</strong> Flare v0.4.1 + <code>#484</code> + <code>#16</code> + <code>#15</code> + <code>PR 5</code></span>
+      <span><strong>Stack:</strong> Flare v0.4.1 + <code>#16</code> + <code>#15</code> + <code>PR 5</code> (<code>--kv-cache-dtype bf16</code>)</span>
       <span><strong>License:</strong> 100% open &amp; redistributable</span>
     </div>
   </div>
@@ -340,7 +343,7 @@ def build_html(data: dict) -> str:
     and early HF simulations showed that Gemma 4 is unusually sensitive to aggressive KV quantization.
     Until now, there has been no end-to-end measurement on <strong>live Flare Inference engines</strong> comparing
     Flare's default unit-scale <strong>FP8 E4M3 KV cache</strong> against our new lossless <strong>BF16 KV cache</strong>
-    (<code>#484</code> + <code>#16</code> + <code>#15</code> + <code>PR 5</code>).
+    (<code>#16</code> + <code>#15</code> + <code>PR 5</code>, <code>--kv-cache-dtype bf16</code>).
   </p>
 
   <div class="kpi-grid">
@@ -541,7 +544,7 @@ def build_html(data: dict) -> str:
   <h2>Format Ablation Bridge &amp; Live <code>llama.cpp</code> Cross-Check</h2>
   <p>
     To connect Flare's Top-20 <code>prompt_logprobs</code> API, LocalBench's Top-40 KL metric, and full-vocabulary (262,144-token) KL
-    on identical token positions, we ran a controlled 5-format ablation in HuggingFace BF16 across all 16 2K+8K sequences (80,880 positions)
+    on identical token positions, we ran a controlled 6-format ablation in HuggingFace BF16 across all 16 2K+8K sequences (80,880 positions)
     — and independently ran live <code>llama.cpp</code> (<code>{e(env['llama_cpp_version'])}</code>) on cached
     <code>google_gemma-4-31B-it-Q8_0.gguf</code> across <code>bf16/bf16</code>, <code>q8_0/q8_0</code>, <code>q8_0/bf16</code>, and
     <code>q4_0/q4_0</code> KV caches (768 teacher-forced decode steps across all 8 domains at 1.6K and 4.6K prefixes).
@@ -600,18 +603,25 @@ def build_html(data: dict) -> str:
   </div>
 
   <div class="callout warn">
-    <div class="callout-title">Key Cross-Engine Discovery: Why K vs V Flips Between FP8 E4M3 and Q8_0</div>
+    <div class="callout-title">Key Cross-Engine Discovery: Where the KV Damage Sits — and Why llama.cpp Differs from the Unscaled Bridge</div>
     <p>
       In <strong>unit-scale FP8 E4M3</strong> (Panel A), <strong>Key (K)</strong> is the damaging half: <code>E4M3 K / BF16 V</code>
       ({br31['e4m3_k']['full']['kl']['mean']:.3f}) barely improves over full E4M3 ({br31['e4m3']['full']['kl']['mean']:.3f}), whereas
       protecting K (<code>BF16 K / E4M3 V</code>, {br31['e4m3_v']['full']['kl']['mean']:.3f}) cuts P95 by <strong>2.85×</strong>.
-      In <strong>block-32 Q8_0</strong> — strikingly confirmed in live <code>llama.cpp</code> (Panel B) — per-block FP16 scaling protects K
-      effectively, making <strong>Value (V)</strong> the dominant remaining error: upgrading V to BF16 (<code>q8_0/bf16</code>) slashes live
-      <code>llama.cpp</code> Top-40 KL by <strong>{lc_q8_ratio:.2f}×</strong> ({lc['q8_0_q8_0']['aggregate']['kl_top40']['mean']:.4f} →
+      The <strong>unscaled HF-bridge Q8_0</strong> shows the same K-dominance: <code>Q8 K / BF16 V</code>
+      ({br31['q8_k']['full']['kl']['mean']:.3f} of full Q8_0's {br31['q8_0']['full']['kl']['mean']:.3f}) — freeing V recovers only
+      <strong>{(1 - br31['q8_k']['full']['kl']['mean']/br31['q8_0']['full']['kl']['mean'])*100:.0f}%</strong>, so per-block scaling alone
+      does not move the damage onto V.
+      The V-dominant result comes from <strong>live <code>llama.cpp</code> (Panel B)</strong>, whose q8_0 KV additionally applies
+      TurboQuant-style attention rotation to K before quantization, making K nearly lossless — there, upgrading V to BF16
+      (<code>q8_0/bf16</code>) slashes live Top-40 KL by <strong>{lc_q8_ratio:.2f}×</strong> ({lc['q8_0_q8_0']['aggregate']['kl_top40']['mean']:.4f} →
       {lc['q8_0_bf16']['aggregate']['kl_top40']['mean']:.4f}) and P95 by <strong>{lc['q8_0_q8_0']['aggregate']['kl_top40']['p95']/lc['q8_0_bf16']['aggregate']['kl_top40']['p95']:.2f}×</strong>
-      ({lc['q8_0_q8_0']['aggregate']['kl_top40']['p95']:.3f} → {lc['q8_0_bf16']['aggregate']['kl_top40']['p95']:.3f})! Meanwhile,
-      <code>llama.cpp q4_0/q4_0</code> ({lc['q4_0_q4_0']['aggregate']['kl_top40']['mean']:.3f} Top-40 KL) lands in the exact same damage band
-      as unscaled FP8 E4M3 ({br31['e4m3']['top40']['kl']['mean']:.3f}).
+      ({lc['q8_0_q8_0']['aggregate']['kl_top40']['p95']:.3f} → {lc['q8_0_bf16']['aggregate']['kl_top40']['p95']:.3f}).
+      (The <code>q8_0/bf16</code> variant computes attention through an f16-converted FlashAttention vec path in this build —
+      the KV buffers stay <code>q8_0</code>/<code>bf16</code>; see the note in <code>REPORT.md</code> §3.)
+      Meanwhile, <code>llama.cpp q4_0/q4_0</code> ({lc['q4_0_q4_0']['aggregate']['kl_top40']['mean']:.3f} Top-40 KL) lands in the same damage band
+      as unscaled FP8 E4M3 ({br31['e4m3']['top40']['kl']['mean']:.3f}) — a directional comparison only, since it pairs GGUF Q8_0
+      <em>weights</em> against an HF BF16-weights measurement rather than changing one variable.
     </p>
   </div>
 </section>
@@ -624,7 +634,7 @@ def build_html(data: dict) -> str:
   </p>
   <ol>
     <li><strong><code>#16</code> (Sliding-window circular-buffer fix):</strong> Stops allocating full-context pages for Gemma 4's 50 (or 25) sliding-window layers, reclaiming massive KV VRAM so BF16 KV easily exceeds 262K on one GPU.</li>
-    <li><strong><code>#484</code> + <code>PR 5</code> (<code>--kv-cache-dtype bf16</code>):</strong> Wires true BF16 KV buffers through export, runtime allocation, prefix snapshots, and paged attention.</li>
+    <li><strong><code>--kv-cache-dtype bf16</code> (recipes commit <code>e8c6306</code>, draft <code>PR 5</code>):</strong> Wires true BF16 KV buffers through export, runtime allocation, prefix snapshots, and paged attention.</li>
     <li><strong><code>#15</code> (<code>wide_paged_decode</code> BF16 tactics):</strong> Adds Blackwell-tuned <code>BLOCK_N ≤ 32</code> BF16 tactics for Gemma 4's 512-dim global heads, keeping 0K–128K BF16 decode speed within 0–13% of FP8.</li>
   </ol>
 
@@ -664,7 +674,7 @@ def build_html(data: dict) -> str:
   <h3>End-to-End Serving Parity with MTP Enabled (31B NVFP4 + BF16 KV)</h3>
   <p>
     With Multi-Token Prediction (MTP) enabled on <code>nvidia/Gemma-4-31B-IT-NVFP4</code> + <code>--kv-cache-dtype bf16</code>
-    (<strong>765,440</strong> KV tokens, <strong>73</strong> shared snapshot slots on 1 GPU), all five serving parity checks pass cleanly —
+    (<strong>765,952</strong> KV tokens, <strong>73</strong> shared snapshot slots on 1 GPU), all five serving parity checks pass cleanly —
     including sliding-window wraparound snapshots and a <strong>168,231-token</strong> long-context needle retrieval:
   </p>
   <div class="table-wrap">
@@ -747,8 +757,8 @@ def build_html(data: dict) -> str:
     <ul>
       <li><strong>GPU / Driver:</strong> {e(env['gpu'])}, NVIDIA driver <code>{e(env['nvidia_driver'])}</code>, CUDA <code>{e(env['cuda_version'])}</code></li>
       <li><strong>PyTorch / Transformers:</strong> PyTorch <code>{e(env['torch'])}</code>, Transformers <code>{e(env['transformers'])}</code>, Python <code>{e(env['python'])}</code></li>
-      <li><strong>hyperflare-inference:</strong> branch <code>{e(env['repos']['hyperflare-inference']['branch'])}</code> @ <code>{e(env['repos']['hyperflare-inference']['head'][:12])}</code> (v0.4.1 + <code>#484</code> + <code>#483</code>)</li>
-      <li><strong>hyperflare-recipes:</strong> branch <code>{e(env['repos']['hyperflare-recipes']['branch'])}</code> @ <code>{e(env['repos']['hyperflare-recipes']['head'][:12])}</code> (<code>#16</code> + <code>#14</code> + <code>#15</code> + PR 4 + PR 5)</li>
+      <li><strong>hyperflare-inference:</strong> branch <code>{e(env['repos']['hyperflare-inference']['branch'])}</code> @ <code>{e(env['repos']['hyperflare-inference']['head'][:12])}</code> (v0.4.1 + <code>#483</code> Gemma 4 image preparation + <code>#484</code> state-transfer stride fix)</li>
+      <li><strong>hyperflare-recipes:</strong> branch <code>{e(env['repos']['hyperflare-recipes']['branch'])}</code> @ <code>{e(env['repos']['hyperflare-recipes']['head'][:12])}</code> (<code>#16</code> circular sliding-window KV rows + <code>#14</code> Gemma 4 vision encoder + <code>#15</code> <code>wide_paged_decode</code> BF16 tactics + <code>PR 5</code> <code>--kv-cache-dtype bf16</code>)</li>
       <li><strong>flare-heliopause:</strong> <code>{e(env['repos']['flare-heliopause'])}</code></li>
       <li><strong>llama.cpp cross-check:</strong> <code>{e(env['llama_cpp_version'])}</code> on <code>google_gemma-4-31B-it-Q8_0.gguf</code></li>
     </ul>
@@ -765,13 +775,16 @@ def build_html(data: dict) -> str:
 
   <details>
     <summary>Reproduction Commands</summary>
-<pre><code># 1. Rebuild clean 2026 corpus &amp; deterministic token slices
+<pre><code># 0. Launch the live A/B servers (recipe --kv-cache-dtype bf16 vs fp8 packages)
+bash scripts/serve_flare.sh   # documented launch pattern; see file header
+
+# 1. Rebuild clean 2026 corpus &amp; deterministic token slices
 python3 scripts/prepare_corpus.py
 
 # 2. Run live Flare A/B (BF16 KV vs FP8 KV) per exported model pair
 python3 scripts/eval_flare_live.py --tag gemma4_31b_bf16 ...
 
-# 3. Score against exact HF BF16 + 5-format ablation bridge (Full / Top-40 / Top-20)
+# 3. Score against exact HF BF16 + 6-format ablation bridge (Full / Top-40 / Top-20)
 python3 scripts/eval_hf_bridge.py --model 31b --flare-tags gemma4_31b_bf16 gemma4_31b_nvfp4 --run-bridge
 python3 scripts/eval_hf_bridge.py --model 26b_a4b --flare-tags gemma4_26b_a4b --run-bridge
 
@@ -832,15 +845,15 @@ def build_report_md(data: dict) -> str:
     lines = [
         "# Gemma 4 KV Cache Precision in Flare Inference",
         "",
-        "> **Empirical quality, capacity, and throughput study** comparing lossless `--kv-cache-dtype bf16` vs default unit-scale FP8 E4M3 KV caches on live Flare Inference engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 ground truth, a 5-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.",
+        "> **Empirical quality, capacity, and throughput study** comparing lossless `--kv-cache-dtype bf16` vs default unit-scale FP8 E4M3 KV caches on live Flare Inference engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 ground truth, a 6-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.",
         "",
         "## Headline Findings",
         "",
         f"- **31B BF16 Dense (Live Flare vs HF BF16, 211,692 positions):** Switching to `--kv-cache-dtype bf16` cuts mean Top-20 KL by **{kl_ratio_31:.2f}×** (`{r31_fp['kl']['mean']:.4f}` → `{r31_bf['kl']['mean']:.4f}`), **median KL by {med_ratio_31:.2f}×** (`{r31_fp['kl']['median']:.5f}` → `{r31_bf['kl']['median']:.5f}`), and **P95 KL by {p95_ratio_31:.2f}×** (`{r31_fp['kl']['p95']:.3f}` → `{r31_bf['kl']['p95']:.3f}`), while cutting top-1 token flips in half (`{fmt_pct(r31_fp['top1_agree'])}` → `{fmt_pct(r31_bf['top1_agree'])}`) and eliminating 32K perplexity drift (`ΔNLL = {r31_fp['by_length']['32k']['nll_delta']:+.3f}` / `+{(math.exp(r31_fp['by_length']['32k']['nll_delta'])-1)*100:.1f}%` PPL → `{r31_bf['by_length']['32k']['nll_delta']:+.3f}`).",
         f"- **26B-A4B MoE:** Pure in-engine KV drift is **{ie['gemma4_26b_a4b']['weighted_mean_kl']/ie['gemma4_31b_bf16']['weighted_mean_kl']:.2f}× worse** than 31B Dense (`{ie['gemma4_26b_a4b']['weighted_mean_kl']:.3f}` vs `{ie['gemma4_31b_bf16']['weighted_mean_kl']:.3f}`) because KV perturbations flip MoE top-k expert routing. BF16 KV cuts live KL vs HF by **{r26_fp['kl']['mean']/r26_bf['kl']['mean']:.2f}×** (`{r26_fp['kl']['mean']:.4f}` → `{r26_bf['kl']['mean']:.4f}`) and holds ground-truth ΔNLL to **`{r26_bf['nll_delta']:+.5f}`**.",
         f"- **31B NVFP4:** NVFP4 weights dominate total distance vs HF BF16 (`{r4_bf['kl']['mean']:.3f}` with BF16 KV vs `{r4_fp['kl']['mean']:.3f}` with FP8 KV), yet *within* the NVFP4 engine FP8 KV induces **`{ie['gemma4_31b_nvfp4']['weighted_mean_kl']:.3f}`** KL and flips **{fmt_pct(1-ie['gemma4_31b_nvfp4']['weighted_top1'], 1)}** of top-1 tokens. Lossless BF16 KV eliminates that drift while retaining **765,952 KV tokens (2.92× 262K)** on a single GPU.",
-        f"- **Not Flare-specific (Live `llama.cpp` cross-check):** On `google_gemma-4-31B-it-Q8_0.gguf`, `llama.cpp` shows `{lc['q8_0_q8_0']['aggregate']['kl_top40']['mean']:.4f}` Top-40 KL on `q8_0/q8_0` and `{lc['q4_0_q4_0']['aggregate']['kl_top40']['mean']:.4f}` on `q4_0/q4_0` (matching unscaled FP8 E4M3's damage band), while `q8_0/bf16` cuts KL by **{lc_q8_ratio:.2f}×** to `{lc['q8_0_bf16']['aggregate']['kl_top40']['mean']:.4f}`.",
-        f"- **Single-GPU Systems Unlock (`#16` + `#484` + `#15` + `PR 5`):** On 1× 96 GiB RTX PRO 6000 Blackwell, BF16 KV fits **401,408 tokens** (31B BF16, 1.53× 262K), **765,952 tokens** (31B NVFP4, 2.92× 262K), and **2,363,392 tokens** (26B-A4B MoE, 9.0× 262K), with only **{(c1_31_bf[131072]-c1_31_fp[131072])/c1_31_fp[131072]*100:+.1f}%** (31B BF16), **{(c1_26_bf[131072]-c1_26_fp[131072])/c1_26_fp[131072]*100:+.1f}%** (26B-A4B), and **{(c1_4_bf[131072]-c1_4_fp[131072])/c1_4_fp[131072]*100:+.1f}%** (31B NVFP4) C1 decode overhead at 128K context.",
+        f"- **Not Flare-specific (Live `llama.cpp` cross-check):** On `google_gemma-4-31B-it-Q8_0.gguf`, `llama.cpp` shows `{lc['q8_0_q8_0']['aggregate']['kl_top40']['mean']:.4f}` Top-40 KL on `q8_0/q8_0` and `{lc['q4_0_q4_0']['aggregate']['kl_top40']['mean']:.4f}` on `q4_0/q4_0` (a directional damage-band match with unscaled FP8 E4M3's `{br31['e4m3']['top40']['kl']['mean']:.4f}` — note this compares GGUF Q8_0 *weights* against an HF BF16-weights measurement, so it is not a single-variable comparison), while `q8_0/bf16` cuts KL by **{lc_q8_ratio:.2f}×** to `{lc['q8_0_bf16']['aggregate']['kl_top40']['mean']:.4f}`.",
+        f"- **Single-GPU Systems Unlock (`#16` + `#15` + `PR 5`):** On 1× 96 GiB RTX PRO 6000 Blackwell, BF16 KV fits **401,408 tokens** (31B BF16, 1.53× 262K), **765,952 tokens** (31B NVFP4, 2.92× 262K), and **2,363,392 tokens** (26B-A4B MoE, 9.0× 262K), with only **{(c1_31_bf[131072]-c1_31_fp[131072])/c1_31_fp[131072]*100:+.1f}%** (31B BF16), **{(c1_26_bf[131072]-c1_26_fp[131072])/c1_26_fp[131072]*100:+.1f}%** (26B-A4B), and **{(c1_4_bf[131072]-c1_4_fp[131072])/c1_4_fp[131072]*100:+.1f}%** (31B NVFP4) C1 decode overhead at 128K context — that is, BF16-KV decode vs FP8-KV decode *at the same 128K context* (each cache still decodes slower as context grows: e.g. 31B BF16 24.7 → 19.9 tok/s from 0K to 128K).",
         "",
         "---",
         "",
@@ -904,7 +917,10 @@ def build_report_md(data: dict) -> str:
         ("e4m3_v", "BF16 K / FP8 E4M3 V", "1.50 B"),
         ("q8_0", "Q8_0 (K + V, block-32)", "1.06 B"),
         ("q8_k", "Q8_0 K / BF16 V", "1.53 B"),
+        ("q8_v", "BF16 K / Q8_0 V", "1.53 B"),
     ):
+        if mk not in br31 or mk not in br26:
+            continue
         m31, m26 = br31[mk], br26[mk]
         lines.append(
             f"| {ml} | {bp} | **{m31['full']['kl']['mean']:.4f}** | {m31['top40']['kl']['mean']:.4f} | {m31['top20']['kl']['mean']:.4f} | {m31['full']['kl']['p95']:.3f} | {fmt_pct(m31['full']['top1_agree'])} | {m26['full']['kl']['mean']:.4f} |"
@@ -927,6 +943,8 @@ def build_report_md(data: dict) -> str:
         )
 
     lines += [
+        "",
+        f"Note on the `q8_0/bf16` variant: this `llama.cpp` build has no FlashAttention *vector* kernel compiled for `q8_0`+`bf16` K/V types (`ggml_cuda_flash_attn_ext_vec` warning, preserved in `server_notes`), so that variant computes attention through an f16-converted path. The KV *buffers* remain `q8_0` K / `bf16` V — the KL above measures stored-cache quantization error — but the `q8_0/bf16` row reflects a dequantizing attention path rather than a native `q8_0-bf16` kernel.",
         "",
         "---",
         "",
@@ -973,7 +991,7 @@ def build_readme_md(data: dict) -> str:
     r31_fp = hf31["gemma4_31b_bf16_fp8"]
     return f"""# Gemma 4 KV Cache Precision Benchmark (Flare Inference)
 
-A self-contained, 100% open-license empirical benchmark evaluating lossless **BF16 KV** (`--kv-cache-dtype bf16`) vs default **FP8 E4M3 KV** across live **Flare Inference** engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 reference logits, a 5-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.
+A self-contained, 100% open-license empirical benchmark evaluating lossless **BF16 KV** (`--kv-cache-dtype bf16`) vs default **FP8 E4M3 KV** across live **Flare Inference** engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 reference logits, a 6-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.
 
 ## Quick Links
 
@@ -987,13 +1005,17 @@ A self-contained, 100% open-license empirical benchmark evaluating lossless **BF
 
 - **31B BF16 Quality:** BF16 KV cuts mean KL vs HF BF16 by **{r31_fp['kl']['mean']/r31_bf['kl']['mean']:.2f}×** (`{r31_fp['kl']['mean']:.4f}` → `{r31_bf['kl']['mean']:.4f}`), P95 KL by **{r31_fp['kl']['p95']/r31_bf['kl']['p95']:.2f}×** (`{r31_fp['kl']['p95']:.3f}` → `{r31_bf['kl']['p95']:.3f}`), and 32K ΔNLL from `+0.161` (+17.5% PPL) to `+0.011` (+1.1% PPL).
 - **26B-A4B MoE & 31B NVFP4:** MoE routing amplifies pure KV drift **1.66×**; NVFP4 activations amplify pure in-engine KV drift **2.71×** (flipping 26.9% of top-1 tokens).
-- **Single-GPU Capacity (`#16` + `#484` + `#15` + `PR 5`):** Lossless BF16 KV fits **401K** tokens (31B BF16), **765K** tokens (31B NVFP4), and **2.36M** tokens (26B-A4B MoE) on 1× 96 GiB RTX PRO 6000 Blackwell at only **8.3%–13.0%** C1 decode overhead at 128K context.
+- **Single-GPU Capacity (`#16` + `#15` + `PR 5`):** Lossless BF16 KV fits **401K** tokens (31B BF16), **765K** tokens (31B NVFP4), and **2.36M** tokens (26B-A4B MoE) on 1× 96 GiB RTX PRO 6000 Blackwell at only **8.3%–13.0%** C1 decode overhead vs FP8 KV at the same 128K context.
 
 ## Publishing to GitHub Pages
 
 1. Initialize and push this directory as a GitHub repository.
 2. In **Settings → Pages**, set **Source = Deploy from a branch**, **Branch = `main`**, **Folder = `/docs`**.
 3. `docs/index.html`, `docs/style.css`, and `docs/figures/*.svg` have zero external CDN dependencies and render identically offline or on GitHub Pages.
+
+## Reproducing the Live A/B
+
+`scripts/serve_flare.sh` documents how the two live servers were launched per model (the KV precision is a *prepare-time* recipe parameter: `--kv-cache-dtype bf16` vs default FP8, from recipes branch `recipes/gemma4-v041-integration` @ `ef4c71eb`, commit `e8c6306`), plus the llama.cpp cross-check command. `results/capacity_summary.json` (loaded/cache GiB, KV tokens, snapshot slots) was read off the live servers during the 2026-11-28 session; that collection step has no committed script yet.
 
 ## Regenerating Charts & Reports
 
@@ -1029,15 +1051,15 @@ def build_discord_md(data: dict) -> str:
 
     return f"""# Gemma 4 KV Cache Precision in Flare — Highlights (Discord-Ready)
 
-Ran a full live-engine A/B study of **BF16 KV vs default FP8 E4M3 KV** across all three Gemma 4 models in Flare (`#484` + `#16` + `#15` + `PR 5 --kv-cache-dtype bf16`) on 211,692 scored token positions (8 clean open-license 2026 domains, 2K–32K), plus an HF format bridge (Full / LocalBench Top-40 / Top-20) and a live `llama.cpp` cross-check:
+Ran a full live-engine A/B study of **BF16 KV vs default FP8 E4M3 KV** across all three Gemma 4 models in Flare (`#16` + `#15` + `PR 5 --kv-cache-dtype bf16`) on 211,692 scored token positions (8 clean open-license 2026 domains, 2K–32K), plus an HF format bridge (Full / LocalBench Top-40 / Top-20) and a live `llama.cpp` cross-check:
 
 - **31B BF16 Dense (Live Flare vs HF BF16):** `--kv-cache-dtype bf16` cuts mean KL by **{r31_fp['kl']['mean']/r31_bf['kl']['mean']:.2f}×** (`{r31_fp['kl']['mean']:.3f}` → `{r31_bf['kl']['mean']:.3f}`), **median KL by {r31_fp['kl']['median']/r31_bf['kl']['median']:.2f}×**, and **P95 KL by {r31_fp['kl']['p95']/r31_bf['kl']['p95']:.2f}×** (`{r31_fp['kl']['p95']:.2f}` → `{r31_bf['kl']['p95']:.2f}`), halving top-1 flips (`85.7%` → `92.6%`) and eliminating 32K NLL drift (`+0.161` / `+17.5%` PPL → `+0.011`).
 - **26B-A4B MoE & 31B NVFP4:** MoE top-k routing amplifies pure KV drift **1.66×** (`0.401` in-engine KL); NVFP4 activations amplify pure in-engine KV drift **2.71×** (`0.655` KL, flipping 26.9% of top-1 tokens!).
-- **Not a Flare bug (`llama.cpp` cross-check):** Live `llama.cpp` on 31B `Q8_0` GGUF shows `0.195` Top-40 KL on `q8_0/q8_0` and `0.364` on `q4_0/q4_0` (same damage band as unscaled FP8 E4M3's `{br31['e4m3']['top40']['kl']['mean']:.3f}`), while `q8_0/bf16` cuts it **3.28×** to `0.059` (`94.0%` Top-1). In unscaled E4M3, **K** causes ~98% of the damage; in block-scaled Q8_0, **V** causes most of the damage.
+- **Not a Flare bug (`llama.cpp` cross-check):** Live `llama.cpp` on 31B `Q8_0` GGUF shows `0.195` Top-40 KL on `q8_0/q8_0` and `0.364` on `q4_0/q4_0` (a directional damage-band match with unscaled FP8 E4M3's `{br31['e4m3']['top40']['kl']['mean']:.3f}`; note the llama comparison pairs GGUF Q8_0 *weights* against an HF BF16-weights measurement), while `q8_0/bf16` cuts it **3.28×** to `0.059` (`94.0%` Top-1) — in llama.cpp's TurboQuant-rotated Q8_0, **V** causes most of the remaining damage (freeing V recovers ~69%). The contrast: in the *unscaled* HF bridge, **K** dominates for both formats — E4M3 K-only accounts for ~98% of full-E4M3 KL, and unscaled Q8_0 shows the same K-dominance (`q8_k` `{br31['q8_k']['full']['kl']['mean']:.3f}` of `q8_0` `{br31['q8_0']['full']['kl']['mean']:.3f}`; freeing V recovers only ~5%). Block scaling + K-side rotation is what moves the damage onto V.
 - **Why BF16 KV is basically free now on 1× 96 GiB GPU (`#16` + `#15`):**
   - **31B BF16:** `401K` KV tokens (`1.53×` 262K) · C1 decode `24.7 → 19.9 tok/s` at 0K–128K (**{(c1_31_bf[131072]-c1_31_fp[131072])/c1_31_fp[131072]*100:+.1f}%** vs FP8 at 128K)
-  - **26B-A4B MoE:** `2.36M` KV tokens (`9.0×` 262K) · C1 decode `138.3 → 95.7 tok/s` (**{(c1_26_bf[131072]-c1_26_fp[131072])/c1_26_fp[131072]*100:+.1f}%** at 128K)
-  - **31B NVFP4:** `765K` KV tokens (`2.92×` 262K) · C1 decode `43.5 → 30.8 tok/s` (**{(c1_4_bf[131072]-c1_4_fp[131072])/c1_4_fp[131072]*100:+.1f}%** at 128K) + **5/5 MTP parity** including **168K needle retrieval**!
+  - **26B-A4B MoE:** `2.36M` KV tokens (`9.0×` 262K) · C1 decode `138.3 → 95.7 tok/s` (**{(c1_26_bf[131072]-c1_26_fp[131072])/c1_26_fp[131072]*100:+.1f}%** vs FP8 at 128K)
+  - **31B NVFP4:** `765K` KV tokens (`2.92×` 262K) · C1 decode `43.5 → 30.8 tok/s` (**{(c1_4_bf[131072]-c1_4_fp[131072])/c1_4_fp[131072]*100:+.1f}%** vs FP8 at 128K) + **5/5 MTP parity** including **168K needle retrieval**!
 
 ```
 Model (1x RTX PRO 6000) | KV   | vs HF KL (P95) | In-Eng KL | 1-GPU KV Toks | C1 0K -> 128K
@@ -1050,7 +1072,7 @@ Gemma 4 31B NVFP4       | BF16 | 0.696 (3.20)   | 0.000     | 766K (2.92x)  | 43
 Gemma 4 31B NVFP4       | FP8  | 0.747 (3.40)   | 0.655     | 1.59M (6.05x) | 44.0 -> 35.4
 ```
 
-**PR stack validated:** `hyperflare-inference` `#484` (BF16 KV runtime) + `#483` (vision) · `hyperflare-recipes` `#16` (sliding-window VRAM fix) + `#14` + `#15` (`wide_paged_decode` BF16 tactics) + draft `PR 4` & `PR 5` (`--kv-cache-dtype bf16`).
+**PR stack validated:** `hyperflare-recipes` `#16` (Gemma 4 sliding-window KV in circular continuation rows — the VRAM unlock) + `#15` (`wide_paged_decode` split-KV decode/verify with BF16 tactics at `BLOCK_N ≤ 32`) + `#14` (Gemma 4 vision encoder) · draft `PR 5` (`e8c6306`: `--kv-cache-dtype bf16` recipe/CLI support) · `hyperflare-inference` `#483` (Gemma 4 image preparation) + `#484` (state-transfer stride fix).
 """
 
 
