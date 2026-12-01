@@ -1,6 +1,6 @@
 # Gemma 4 KV Cache Precision Benchmark (Flare Inference)
 
-A self-contained, 100% open-license empirical benchmark evaluating lossless **BF16 KV** (`--kv-cache-dtype bf16`) vs default **FP8 E4M3 KV** across live **Flare Inference** engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 reference logits, a 6-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.
+A self-contained, 100% open-license empirical benchmark evaluating lossless **BF16 KV** (`--kv-cache-dtype bf16`) vs default **FP8 E4M3 KV** across live **Flare Inference** engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 reference logits, a 5-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.
 
 ## Quick Links
 
@@ -29,7 +29,7 @@ The benchmark code, reports, and web report are CC0 — see [`LICENSE`](LICENSE)
 
 ## Reproducing the Live A/B
 
-`scripts/serve_flare.sh` documents how the two live servers were launched per model (the KV precision is a *prepare-time* recipe parameter: `--kv-cache-dtype bf16` vs default FP8, from recipes branch `recipes/gemma4-v041-integration` @ `ef4c71eb`, commit `e8c6306`), plus the llama.cpp cross-check command. `results/capacity_summary.json` (loaded/cache GiB, KV tokens, snapshot slots) was read off the live servers during the 2026-11-28 session; that collection step has no committed script yet.
+`serve_flare.sh` documents how the two live servers were launched per model (the KV precision is a *prepare-time* recipe parameter: `--kv-cache-dtype bf16` vs default FP8, from recipes branch `recipes/gemma4-v041-integration` @ `ef4c71eb`, commit `e8c6306`), plus the llama.cpp cross-check command. `results/capacity_summary.json` (loaded/cache GiB, KV tokens, snapshot slots) was read off the live servers during the 2026-11-28 session; that collection step has no committed script yet.
 
 ## Regenerating Charts & Reports
 

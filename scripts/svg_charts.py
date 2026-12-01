@@ -468,7 +468,7 @@ def chart_format_bridge_and_llamacpp(data: dict, out_path: pathlib.Path) -> None
 def chart_capacity_and_throughput(data: dict, out_path: pathlib.Path) -> None:
     W, H = 980, 440
     b: list[str] = []
-    b.append(text(28, 34, "Single-GPU Capacity & Decode Speed (#16 + #15 + PR 5)", 16, "700", C_INK))
+    b.append(text(28, 34, "Single-GPU Capacity & Decode Speed (#16 + #15 + b970ef5)", 16, "700", C_INK))
     b.append(text(28, 54, "Measured live on 1× NVIDIA RTX PRO 6000 Blackwell (96 GiB GDDR7), --max-concurrency 4, --mtp-draft-tokens 0", 11.5, "400", C_MUTED))
 
     # --- Panel A: Single-GPU KV Token Capacity (log or linear? Bar with exact labels, 0..5.2M) ---

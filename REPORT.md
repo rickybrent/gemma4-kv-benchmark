@@ -1,6 +1,6 @@
 # Gemma 4 KV Cache Precision in Flare Inference
 
-> **Empirical quality, capacity, and throughput study** comparing lossless `--kv-cache-dtype bf16` vs default unit-scale FP8 E4M3 KV caches on live Flare Inference engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 ground truth, a 6-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.
+> **Empirical quality, capacity, and throughput study** comparing lossless `--kv-cache-dtype bf16` vs default unit-scale FP8 E4M3 KV caches on live Flare Inference engines (`google/gemma-4-31B-it`, `google/gemma-4-26B-A4B-it`, and `nvidia/Gemma-4-31B-IT-NVFP4`), anchored against HuggingFace BF16 ground truth, a 5-format ablation bridge (Full-Vocab / LocalBench Top-40 / Flare Top-20), and a live `llama.cpp` cross-check.
 
 ## Headline Findings
 

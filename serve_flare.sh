@@ -38,8 +38,8 @@ serve() { # serve <package_dir> <port> <gpu>
     "$FLARE_BIN" run "$1" --port "$2" --gpus "$3" --max-concurrency 4
 }
 
-# Example (31B BF16 dense):
-#   serve "$PKG_ROOT/google_2Fgemma-4-31B-it/<bf16-kv-pkg>" 18000 1 &
+# Example (31B BF16 dense — use two separate 96 GiB GPUs concurrently, or run sequentially on 1 GPU):
+#   serve "$PKG_ROOT/google_2Fgemma-4-31B-it/<bf16-kv-pkg>" 18000 0 &
 #   serve "$PKG_ROOT/google_2Fgemma-4-31B-it/<fp8-kv-pkg>"  18001 1 &
 #   sleep 20
 #   python3 scripts/eval_flare_live.py --tag gemma4_31b_bf16 \

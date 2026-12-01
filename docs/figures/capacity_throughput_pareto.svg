@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 440" width="980" height="440" role="img" aria-label="Single-GPU KV Capacity and Decode Throughput Across Context Lengths">
   <title>Single-GPU KV Capacity and Decode Throughput Across Context Lengths</title>
   <rect width="980" height="440" fill="#ffffff" rx="8"/>
-  <text x="28.0" y="34.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="16" font-weight="700" fill="#0f172a" text-anchor="start" >Single-GPU Capacity &amp; Decode Speed (#16 + #15 + PR 5)</text>
+  <text x="28.0" y="34.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="16" font-weight="700" fill="#0f172a" text-anchor="start" >Single-GPU Capacity &amp; Decode Speed (#16 + #15 + b970ef5)</text>
   <text x="28.0" y="54.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="11.5" font-weight="400" fill="#64748b" text-anchor="start" >Measured live on 1× NVIDIA RTX PRO 6000 Blackwell (96 GiB GDDR7), --max-concurrency 4, --mtp-draft-tokens 0</text>
   <text x="68.0" y="86.0" font-family='-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif' font-size="12.2" font-weight="700" fill="#0f172a" text-anchor="start" >A. Single-GPU KV Cache Capacity (Tokens, 96 GiB VRAM)</text>
   <rect x="68.0" y="114.0" width="396.0" height="232.0" fill="#f8fafc" rx="4" stroke="#e2e8f0" stroke-width="1"/>

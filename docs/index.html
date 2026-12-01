@@ -70,7 +70,7 @@
     This report measures that sensitivity end-to-end on <strong>live Flare Inference engines</strong>: the same exported weights
     served twice with only the KV cache dtype changed — Flare's default unit-scale <strong>FP8 E4M3</strong> vs lossless
     <strong>BF16</strong> (<code>#16</code> + <code>#15</code> + <a href="https://github.com/rickybrent/hyperflare-recipes/commit/b970ef5a00b1bc0bfcb2f6a2140b3a5c33588f64"><code>future PR (b970ef5)</code></a>, <code>--kv-cache-dtype bf16</code>) — scored against
-    HuggingFace BF16 reference logits, a six-format cache ablation, and a live <code>llama.cpp</code> cross-check.
+    HuggingFace BF16 reference logits, a five-format cache ablation, and a live <code>llama.cpp</code> cross-check.
   </p>
 
   <div class="kpi-grid">
@@ -260,7 +260,7 @@
   <h2>Format Ablation Bridge &amp; Live <code>llama.cpp</code> Cross-Check</h2>
   <p>
     To connect Flare's Top-20 <code>prompt_logprobs</code> API, LocalBench's Top-40 KL metric, and full-vocabulary (262,144-token) KL
-    on identical token positions, we ran a controlled 6-format ablation in HuggingFace BF16 across all 16 2K+8K sequences (80,880 positions)
+    on identical token positions, we ran a controlled 5-format ablation in HuggingFace BF16 across all 16 2K+8K sequences (80,880 positions)
     — and independently ran live <code>llama.cpp</code> (<code>1.0.0-dev (build 12521, commit 6f311d7ad)</code>) on cached
     <code>google_gemma-4-31B-it-Q8_0.gguf</code> across <code>bf16/bf16</code>, <code>q8_0/q8_0</code>, <code>q8_0/bf16</code>, and
     <code>q4_0/q4_0</code> KV caches (768 teacher-forced decode steps across all 8 domains at 1.6K and 4.6K prefixes).
@@ -324,12 +324,13 @@
       In <strong>unit-scale FP8 E4M3</strong> (Panel A), <strong>Key (K)</strong> is the damaging half: <code>E4M3 K / BF16 V</code>
       (0.354) barely improves over full E4M3 (0.361), whereas
       protecting K (<code>BF16 K / E4M3 V</code>, 0.201) cuts P95 by <strong>2.85×</strong>.
-      The <strong>unscaled HF-bridge Q8_0</strong> shows the same K-dominance: <code>Q8 K / BF16 V</code>
+      The <strong>unrotated HF-bridge Q8_0</strong> (block-32 FP16-scaled, without Hadamard rotation) shows the same K-dominance: <code>Q8 K / BF16 V</code>
       (0.151 of full Q8_0's 0.159) — freeing V recovers only
       <strong>5%</strong>, so per-block scaling alone
       does not move the damage onto V.
-      The V-dominant result comes from <strong>live <code>llama.cpp</code> (Panel B)</strong>, whose q8_0 KV additionally applies
-      TurboQuant-style attention rotation to K before quantization, making K nearly lossless — there, upgrading V to BF16
+      The V-dominant result comes from <strong>live <code>llama.cpp</code> (Panel B)</strong>, whose quantized KV paths additionally apply
+      TurboQuant-style Hadamard rotation to both quantized K (full head dim: 512 global / 256 sliding) and quantized V (64-dim blocks).
+      Full-head K rotation makes K nearly lossless, shifting the remaining error onto V — upgrading V to unquantized BF16
       (<code>q8_0/bf16</code>) slashes live Top-40 KL by <strong>3.28×</strong> (0.1947 →
       0.0594) and P95 by <strong>5.68×</strong>
       (0.927 → 0.163).
@@ -390,7 +391,7 @@
   <h3>End-to-End Serving Parity with MTP Enabled (31B NVFP4 + BF16 KV)</h3>
   <p>
     With Multi-Token Prediction (MTP) enabled on <code>nvidia/Gemma-4-31B-IT-NVFP4</code> + <code>--kv-cache-dtype bf16</code>
-    (<strong>765,952</strong> KV tokens, <strong>73</strong> shared snapshot slots on 1 GPU), all five serving parity checks pass —
+    (<strong>765,440</strong> KV tokens, <strong>73</strong> shared snapshot slots on 1 GPU), all five serving parity checks pass —
     including sliding-window wraparound snapshots and a <strong>168,231-token</strong> long-context needle retrieval:
   </p>
   <div class="table-wrap">
@@ -496,7 +497,7 @@
   <details>
     <summary>Reproduction Commands</summary>
 <pre><code># 0. Launch the live A/B servers (recipe --kv-cache-dtype bf16 vs fp8 packages)
-bash scripts/serve_flare.sh   # documented launch pattern; see file header
+bash serve_flare.sh   # documented launch pattern; see file header
 
 # 1. Rebuild clean 2026 corpus &amp; deterministic token slices
 python3 scripts/prepare_corpus.py
@@ -504,7 +505,7 @@ python3 scripts/prepare_corpus.py
 # 2. Run live Flare A/B (BF16 KV vs FP8 KV) per exported model pair
 python3 scripts/eval_flare_live.py --tag gemma4_31b_bf16 ...
 
-# 3. Score against exact HF BF16 + 6-format ablation bridge (Full / Top-40 / Top-20)
+# 3. Score against exact HF BF16 + 5-format ablation bridge (Full / Top-40 / Top-20)
 python3 scripts/eval_hf_bridge.py --model 31b --flare-tags gemma4_31b_bf16 gemma4_31b_nvfp4 --run-bridge
 python3 scripts/eval_hf_bridge.py --model 26b_a4b --flare-tags gemma4_26b_a4b --run-bridge
 

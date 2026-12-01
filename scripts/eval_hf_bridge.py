@@ -460,6 +460,8 @@ def main() -> None:
     for seq in sequences:
         sid = seq["id"]
         toks = seq["tokens"]
+        if not flare_variants and (not args.run_bridge or seq["length"] > 8192):
+            continue
         ids_t = torch.tensor(toks, dtype=torch.long, device=device)
         t_s = time.perf_counter()
         ref_hid = run_hidden(model, ids_t)
@@ -490,7 +492,7 @@ def main() -> None:
                 torch.cuda.empty_cache()
             bline = " | ".join(
                 f"{m}: full={bridge_per_seq[m][sid]['kl_full']['mean']:.4f}/t40={bridge_per_seq[m][sid]['kl_top40']['mean']:.4f}/t20={bridge_per_seq[m][sid]['kl_top20']['mean']:.4f}"
-                for m in ("e4m3", "q8_0", "q8_k")
+                for m in bridge_modes
             )
             print(f"  [Bridge {sid:22s}] {bline}", flush=True)
 
@@ -527,7 +529,7 @@ def main() -> None:
             bridge_clean[mode] = {k: {kk: vv for kk, vv in st.items() if not kk.startswith("_")} for k, st in pseq.items()}
 
     # 3. Decode-path teacher-forced & greedy 128-tok vs HF BF16
-    decode_greedy_vs_hf = score_decode_and_greedy_vs_hf(model, args.flare_tags, sequences)
+    decode_greedy_vs_hf = score_decode_and_greedy_vs_hf(model, args.flare_tags, sequences) if args.flare_tags else {}
 
     report = {
         "model": args.model,

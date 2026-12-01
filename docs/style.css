@@ -175,6 +175,12 @@ pre code {
   white-space: nowrap;
 }
 
+@media (max-width: 900px) {
+  .toc-inner {
+    overflow-x: auto;
+  }
+}
+
 .toc-inner a {
   color: var(--muted);
 }
