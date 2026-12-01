@@ -6,8 +6,10 @@
 # How the A/B works
 # -----------------
 # The KV precision is a *prepare-time* recipe parameter, not a runtime flag:
-#   recipes/gemma4-v041-integration @ ef4c71eb, commit e8c6306
+#   future PR (b970ef5): https://github.com/rickybrent/hyperflare-recipes/commit/b970ef5a00b1bc0bfcb2f6a2140b3a5c33588f64
 #   "Add --kv-cache-dtype bf16 support for Gemma 4 circular sliding and paged global KV"
+#   (carried on the benchmark's integration branch as e8c6306, inside
+#    recipes/gemma4-v041-integration @ ef4c71eb)
 # exports each model twice - once with the default FP8 E4M3 KV cache and once with
 # `--kv-cache-dtype bf16` - producing two package directories with identical weights,
 # graphs, and vocabs; only the KV dtype in the deployment manifest differs.

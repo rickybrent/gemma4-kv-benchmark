@@ -24,7 +24,7 @@
         "PR #16: Store Gemma 4 sliding-window KV caches in circular continuation rows (d126b87)",
         "PR #14: Add Gemma 4 vision encoder (wired on this branch as 89caef1)",
         "PR #15: Add split-KV paged decode and verify attention for 512-dim global heads (1ea5e4d; wide_paged_decode BF16 tactics at BLOCK_N <= 32)",
-        "PR 5 (draft, local commit e8c6306): Add --kv-cache-dtype bf16 support for Gemma 4 circular sliding and paged global KV",
+        "PR 5 (future PR; fork commit b970ef5a00b1bc0bfcb2f6a2140b3a5c33588f64 -- Add --kv-cache-dtype bf16 support for Gemma 4 circular sliding and paged global KV; carried on this branch as e8c6306)",
         "PR 4 (draft): Gemma 4 export & attention cleanup"
       ]
     },
@@ -63,7 +63,7 @@
     "fiction_modern.txt": "e3efa90373a3e6717f132a3a5030493712330b21fac89455ab62db6ce89607b6",
     "fiction_scifi.txt": "3050d7e7c9843908d0c33ff7f09b293361ae589eab6b56d87e3dab254ef2ddb4",
     "japanese.txt": "07bf91017e894c58e5e72e3a8391fa9f8d567a00a95fe35a7a5920a86f30584c",
-    "manifest.json": "9334c76176efda7a797f89778c094f0849c1733e924e4b9d4a78825cc7c63c86",
+    "manifest.json": "2851be090c1763ae6dac01def48bedb5b82b834de3dd29a5c46ceb199d24345c",
     "russian.txt": "044e2ca689048a47ee48bf3d2a9938c3cb282c510ab9de7a03f2f0f907268e4d",
     "sequences.json": "56c625842f156f1717d148adaa7fef47c46792ec418d013d3b74b18b93171a50",
     "technical.md": "41d4c3d61997330656d1234c9a062c609fc5a445b71393ec835ab61cf5693fa0"

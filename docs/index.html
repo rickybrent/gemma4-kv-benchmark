@@ -20,7 +20,7 @@
     <div class="meta-row">
       <span><strong>Hardware:</strong> 1× RTX PRO 6000 Blackwell (96 GiB)</span>
       <span><strong>Scope:</strong> 211,692 scored positions · 8 open-license 2026 domains · 2K–32K ctx</span>
-      <span><strong>Stack:</strong> Flare v0.4.1 + <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/16"><code>#16</code></a> + <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/15"><code>#15</code></a> + <code>PR 5</code> (<code>--kv-cache-dtype bf16</code>)</span>
+      <span><strong>Stack:</strong> Flare v0.4.1 + <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/16"><code>#16</code></a> + <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/15"><code>#15</code></a> + <a href="https://github.com/rickybrent/hyperflare-recipes/commit/b970ef5a00b1bc0bfcb2f6a2140b3a5c33588f64"><code>future PR (b970ef5)</code></a> (<code>--kv-cache-dtype bf16</code>)</span>
       <span><strong>License:</strong> report CC0 · corpus licenses unchanged (CC BY-SA, Apache-2.0, public domain)</span>
     </div>
   </div>
@@ -55,7 +55,7 @@
   <p style="font-size:0.86rem; color:var(--muted); margin-top:0.5rem;">
     Stack: <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/16"><code>#16</code></a> ·
     <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/15"><code>#15</code></a> ·
-    <code>--kv-cache-dtype bf16</code> (recipes commit <code>e8c6306</code>, draft <code>PR 5</code>) — full stack in
+    <code>--kv-cache-dtype bf16</code> (<a href="https://github.com/rickybrent/hyperflare-recipes/commit/b970ef5a00b1bc0bfcb2f6a2140b3a5c33588f64"><code>future PR (b970ef5)</code></a>) — full stack in
     <a href="#methodology">Methodology</a>.
   </p>
 </div>
@@ -69,7 +69,7 @@
     and earlier HF simulations showed that Gemma 4 is unusually sensitive to aggressive KV quantization.
     This report measures that sensitivity end-to-end on <strong>live Flare Inference engines</strong>: the same exported weights
     served twice with only the KV cache dtype changed — Flare's default unit-scale <strong>FP8 E4M3</strong> vs lossless
-    <strong>BF16</strong> (<code>#16</code> + <code>#15</code> + <code>PR 5</code>, <code>--kv-cache-dtype bf16</code>) — scored against
+    <strong>BF16</strong> (<code>#16</code> + <code>#15</code> + <a href="https://github.com/rickybrent/hyperflare-recipes/commit/b970ef5a00b1bc0bfcb2f6a2140b3a5c33588f64"><code>future PR (b970ef5)</code></a>, <code>--kv-cache-dtype bf16</code>) — scored against
     HuggingFace BF16 reference logits, a six-format cache ablation, and a live <code>llama.cpp</code> cross-check.
   </p>
 
@@ -350,7 +350,7 @@
   </p>
   <ol>
     <li><strong><a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/16"><code>#16</code></a> (Gemma 4 sliding-window KV in circular continuation rows):</strong> Stops allocating full-context pages for Gemma 4's 50 (or 25) sliding-window layers, freeing enough KV VRAM that BF16 KV fits past 262K on one GPU.</li>
-    <li><strong><code>--kv-cache-dtype bf16</code> (recipes commit <code>e8c6306</code>, draft <code>PR 5</code>):</strong> Wires true BF16 KV buffers through export, runtime allocation, prefix snapshots, and paged attention.</li>
+    <li><strong><code>--kv-cache-dtype bf16</code> (<a href="https://github.com/rickybrent/hyperflare-recipes/commit/b970ef5a00b1bc0bfcb2f6a2140b3a5c33588f64"><code>future PR (b970ef5)</code></a>):</strong> Wires true BF16 KV buffers through export, runtime allocation, prefix snapshots, and paged attention.</li>
     <li><strong><a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/15"><code>#15</code></a> (<code>wide_paged_decode</code> BF16 tactics):</strong> Adds Blackwell-tuned <code>BLOCK_N ≤ 32</code> BF16 tactics for Gemma 4's 512-dim global heads, keeping 0K–128K BF16 decode speed within 0–13% of FP8.</li>
   </ol>
 
@@ -478,7 +478,7 @@
       <li><strong>GPU / Driver:</strong> NVIDIA RTX PRO 6000 Blackwell Workstation Edition (96 GiB GDDR7, single-GPU per run), NVIDIA driver <code>620.70.06</code>, CUDA <code>13.2</code></li>
       <li><strong>PyTorch / Transformers:</strong> PyTorch <code>2.14.1+cu132</code>, Transformers <code>5.23.0</code>, Python <code>3.12.11</code></li>
       <li><strong>hyperflare-inference:</strong> branch <code>gemma4-v041-export</code> @ <code>35deac595307</code> (v0.4.1 + <code>#483</code> Gemma 4 image preparation + <code>#484</code> state-transfer stride fix)</li>
-      <li><strong>hyperflare-recipes:</strong> branch <code>recipes/gemma4-v041-integration</code> @ <code>ef4c71eb7fce</code> (<code>#16</code> circular sliding-window KV rows + <code>#14</code> Gemma 4 vision encoder + <code>#15</code> <code>wide_paged_decode</code> BF16 tactics + <code>PR 5</code> <code>--kv-cache-dtype bf16</code>)</li>
+      <li><strong>hyperflare-recipes:</strong> branch <code>recipes/gemma4-v041-integration</code> @ <code>ef4c71eb7fce</code> (<code>#16</code> circular sliding-window KV rows + <code>#14</code> Gemma 4 vision encoder + <code>#15</code> <code>wide_paged_decode</code> BF16 tactics + <a href="https://github.com/rickybrent/hyperflare-recipes/commit/b970ef5a00b1bc0bfcb2f6a2140b3a5c33588f64"><code>future PR (b970ef5)</code></a> <code>--kv-cache-dtype bf16</code>)</li>
       <li><strong>flare-heliopause:</strong> <code>7a4d399515c9</code></li>
       <li><strong>llama.cpp cross-check:</strong> <code>1.0.0-dev (build 12521, commit 6f311d7ad)</code> on <code>google_gemma-4-31B-it-Q8_0.gguf</code></li>
     </ul>
