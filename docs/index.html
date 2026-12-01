@@ -11,19 +11,17 @@
 
 <header class="hero">
   <div class="hero-inner">
-    <div class="eyebrow">Flare Inference · Empirical Systems &amp; Quality Study</div>
     <h1>Gemma 4 KV Cache Precision in Flare Inference</h1>
     <p class="subtitle">
-      Why unit-scale FP8 E4M3 hurts Gemma 4 across dense, MoE, and NVFP4 checkpoints — and how lossless
-      <code>--kv-cache-dtype bf16</code> recovers <strong>2.61×</strong> lower mean KL
-      (<strong>4.16×</strong> lower P95) while fitting <strong>401K–2.36M tokens</strong> on a single 96 GiB GPU at
-      <strong>≤13%</strong> 128K decode overhead.
+      On live Flare engines, the default FP8 E4M3 KV cache measurably degrades all three Gemma 4 checkpoints.
+      <code>--kv-cache-dtype bf16</code> lowers mean KL <strong>2.61×</strong> and P95 KL <strong>4.16×</strong>
+      on 31B, and fits <strong>401K–2.36M tokens</strong> per 96 GiB GPU at <strong>8.3–13.0%</strong> decode cost at 128K.
     </p>
     <div class="meta-row">
       <span><strong>Hardware:</strong> 1× RTX PRO 6000 Blackwell (96 GiB)</span>
-      <span><strong>Scope:</strong> 211,692 scored positions · 8 zero-contamination 2026 domains · 2K–32K ctx</span>
-      <span><strong>Stack:</strong> Flare v0.4.1 + <code>#16</code> + <code>#15</code> + <code>PR 5</code> (<code>--kv-cache-dtype bf16</code>)</span>
-      <span><strong>License:</strong> 100% open &amp; redistributable</span>
+      <span><strong>Scope:</strong> 211,692 scored positions · 8 open-license 2026 domains · 2K–32K ctx</span>
+      <span><strong>Stack:</strong> Flare v0.4.1 + <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/16"><code>#16</code></a> + <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/15"><code>#15</code></a> + <code>PR 5</code> (<code>--kv-cache-dtype bf16</code>)</span>
+      <span><strong>License:</strong> report CC0 · corpus licenses unchanged (CC BY-SA, Apache-2.0, public domain)</span>
     </div>
   </div>
 </header>
@@ -43,16 +41,36 @@
 
 <main>
 
+<div class="callout success">
+  <div class="callout-title">Key Takeaway</div>
+  <p>
+    Gemma 4's hybrid sliding-window architecture (fixed in
+    <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/16"><code>#16</code></a>) already keeps KV VRAM small, so
+    lossless BF16 KV no longer trades away capacity on 96 GiB GPUs. With
+    <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/15"><code>#15</code></a>'s
+    <code>wide_paged_decode</code> BF16 tactics, BF16 KV costs at most <strong>8.3%</strong> decode throughput vs FP8 KV
+    across 0K–128K on 31B BF16 (<strong>11.6%</strong> on 26B-A4B MoE, <strong>13.0%</strong> on 31B NVFP4), and
+    removes the heavy-tail KL growth FP8 KV shows at long context.
+  </p>
+  <p style="font-size:0.86rem; color:var(--muted); margin-top:0.5rem;">
+    Stack: <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/16"><code>#16</code></a> ·
+    <a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/15"><code>#15</code></a> ·
+    <code>--kv-cache-dtype bf16</code> (recipes commit <code>e8c6306</code>, draft <code>PR 5</code>) — full stack in
+    <a href="#methodology">Methodology</a>.
+  </p>
+</div>
+
 <section id="tldr">
-  <h2>Executive Summary</h2>
+  <h2>Summary</h2>
   <p>
     Gemma 4's hybrid attention design (50 sliding 1,024-token layers + 10 global 512-dim full-attention layers on 31B;
-    25 sliding + 5 global on 26B-A4B) was explicitly designed to make KV caches small. Yet community benchmarks
+    25 sliding + 5 global on 26B-A4B) was explicitly designed to make KV caches small. Community benchmarks
     (<a href="https://localbench.substack.com/p/kv-cache-quantization-benchmark" target="_blank" rel="noopener">LocalBench</a>)
-    and early HF simulations showed that Gemma 4 is unusually sensitive to aggressive KV quantization.
-    Until now, there has been no end-to-end measurement on <strong>live Flare Inference engines</strong> comparing
-    Flare's default unit-scale <strong>FP8 E4M3 KV cache</strong> against our new lossless <strong>BF16 KV cache</strong>
-    (<code>#16</code> + <code>#15</code> + <code>PR 5</code>, <code>--kv-cache-dtype bf16</code>).
+    and earlier HF simulations showed that Gemma 4 is unusually sensitive to aggressive KV quantization.
+    This report measures that sensitivity end-to-end on <strong>live Flare Inference engines</strong>: the same exported weights
+    served twice with only the KV cache dtype changed — Flare's default unit-scale <strong>FP8 E4M3</strong> vs lossless
+    <strong>BF16</strong> (<code>#16</code> + <code>#15</code> + <code>PR 5</code>, <code>--kv-cache-dtype bf16</code>) — scored against
+    HuggingFace BF16 reference logits, a six-format cache ablation, and a live <code>llama.cpp</code> cross-check.
   </p>
 
   <div class="kpi-grid">
@@ -77,21 +95,10 @@
       <div class="kpi-sub">Only 8.3% on 31B BF16 (19.9 vs 21.7 tok/s) with <code>#15</code> wide paged decode</div>
     </div>
   </div>
-
-  <div class="callout success">
-    <div class="callout-title">Key Takeaway for Reviewers &amp; Operators</div>
-    <p>
-      Because Gemma 4's hybrid sliding-window architecture (fixed in <code>#16</code>) already keeps KV VRAM tiny,
-      <strong>lossless BF16 KV is no longer a capacity compromise</strong> on 96 GiB GPUs — and with <code>#15</code>'s
-      <code>wide_paged_decode</code> BF16 tactics, it costs only <strong>0–8.3%</strong> decode throughput on 31B BF16
-      (<strong>0.5–11.5%</strong> on 26B-A4B MoE, <strong>1.1–13.0%</strong> on 31B NVFP4) while eliminating FP8 KV's heavy-tail
-      corruption completely.
-    </p>
-  </div>
 </section>
 
 <section id="why-gemma4">
-  <h2>Why Gemma 4 Is Uniquely Sensitive to FP8 E4M3 KV</h2>
+  <h2>Why Gemma 4 is sensitive to FP8 E4M3 KV</h2>
   <p>
     Three architectural properties combine to make Gemma 4 far more sensitive to unit-scale FP8 E4M3 KV caches than
     standard Llama-family GQA models:
@@ -175,7 +182,7 @@
         <strong>Why 26B-A4B MoE has a higher cross-engine floor (0.243):</strong>
         MoE top-k expert routers are notoriously sensitive to BF16 GEMM reduction order between b12x and PyTorch SDPA. Even so,
         switching to BF16 KV cuts live KL vs HF by <strong>1.64×</strong>, cuts median KL by
-        <strong>2.51×</strong>, and holds ΔNLL to <strong>-0.00009</strong> (literally zero!).
+        <strong>2.51×</strong>, and holds ΔNLL to <strong>-0.00009</strong>.
       </li>
       <li>
         <strong>31B NVFP4 — weight quantization dominates vs HF, yet KV drift is huge in-engine:</strong>
@@ -183,7 +190,7 @@
         <strong>0.747</strong>, +0.050 KL and +0.052 ΔNLL). Yet <em>within</em> the NVFP4 engine itself, switching
         from BF16 KV to FP8 KV induces <strong>0.655</strong> KL and flips
         <strong>26.9%</strong> of top-1 tokens because FP4 activations amplify KV perturbations.
-        Since NVFP4+BF16 KV still holds <strong>765,952 tokens (2.92× 262K)</strong> on 1 GPU, running BF16 KV removes that entire noise source essentially for free.
+        Since NVFP4+BF16 KV still holds <strong>765,952 tokens (2.92× 262K)</strong> on 1 GPU, running BF16 KV removes that noise source at the decode cost listed above.
       </li>
     </ul>
   </div>
@@ -312,7 +319,7 @@
   </div>
 
   <div class="callout warn">
-    <div class="callout-title">Key Cross-Engine Discovery: Where the KV Damage Sits — and Why llama.cpp Differs from the Unscaled Bridge</div>
+    <div class="callout-title">Where the damage sits: K vs V, and why llama.cpp differs</div>
     <p>
       In <strong>unit-scale FP8 E4M3</strong> (Panel A), <strong>Key (K)</strong> is the damaging half: <code>E4M3 K / BF16 V</code>
       (0.354) barely improves over full E4M3 (0.361), whereas
@@ -336,15 +343,15 @@
 </section>
 
 <section id="systems">
-  <h2>The Systems Unlock: Capacity, Throughput &amp; MTP Parity</h2>
+  <h2>Capacity, Throughput &amp; MTP Parity</h2>
   <p>
-    Historically, operators accepted FP8 KV caches because BF16 KV either exhausted single-GPU VRAM or crippled paged-decode bandwidth.
-    Our four-PR stack changes both halves of that equation on Gemma 4:
+    BF16 KV was previously impractical on single-GPU serving: it either exhausted VRAM or bottlenecked paged-decode bandwidth.
+    Three changes make it practical on Gemma 4:
   </p>
   <ol>
-    <li><strong><code>#16</code> (Sliding-window circular-buffer fix):</strong> Stops allocating full-context pages for Gemma 4's 50 (or 25) sliding-window layers, reclaiming massive KV VRAM so BF16 KV easily exceeds 262K on one GPU.</li>
+    <li><strong><a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/16"><code>#16</code></a> (Gemma 4 sliding-window KV in circular continuation rows):</strong> Stops allocating full-context pages for Gemma 4's 50 (or 25) sliding-window layers, freeing enough KV VRAM that BF16 KV fits past 262K on one GPU.</li>
     <li><strong><code>--kv-cache-dtype bf16</code> (recipes commit <code>e8c6306</code>, draft <code>PR 5</code>):</strong> Wires true BF16 KV buffers through export, runtime allocation, prefix snapshots, and paged attention.</li>
-    <li><strong><code>#15</code> (<code>wide_paged_decode</code> BF16 tactics):</strong> Adds Blackwell-tuned <code>BLOCK_N ≤ 32</code> BF16 tactics for Gemma 4's 512-dim global heads, keeping 0K–128K BF16 decode speed within 0–13% of FP8.</li>
+    <li><strong><a href="https://github.com/local-inference-lab/hyperflare-recipes/pull/15"><code>#15</code></a> (<code>wide_paged_decode</code> BF16 tactics):</strong> Adds Blackwell-tuned <code>BLOCK_N ≤ 32</code> BF16 tactics for Gemma 4's 512-dim global heads, keeping 0K–128K BF16 decode speed within 0–13% of FP8.</li>
   </ol>
 
   <figure class="figure-wrap">
@@ -383,7 +390,7 @@
   <h3>End-to-End Serving Parity with MTP Enabled (31B NVFP4 + BF16 KV)</h3>
   <p>
     With Multi-Token Prediction (MTP) enabled on <code>nvidia/Gemma-4-31B-IT-NVFP4</code> + <code>--kv-cache-dtype bf16</code>
-    (<strong>765,952</strong> KV tokens, <strong>73</strong> shared snapshot slots on 1 GPU), all five serving parity checks pass cleanly —
+    (<strong>765,952</strong> KV tokens, <strong>73</strong> shared snapshot slots on 1 GPU), all five serving parity checks pass —
     including sliding-window wraparound snapshots and a <strong>168,231-token</strong> long-context needle retrieval:
   </p>
   <div class="table-wrap">

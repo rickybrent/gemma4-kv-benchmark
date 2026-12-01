@@ -16,6 +16,10 @@ A self-contained, 100% open-license empirical benchmark evaluating lossless **BF
 - **26B-A4B MoE & 31B NVFP4:** MoE routing amplifies pure KV drift **1.66×**; NVFP4 activations amplify pure in-engine KV drift **2.71×** (flipping 26.9% of top-1 tokens).
 - **Single-GPU Capacity (`#16` + `#15` + `PR 5`):** Lossless BF16 KV fits **401K** tokens (31B BF16), **765K** tokens (31B NVFP4), and **2.36M** tokens (26B-A4B MoE) on 1× 96 GiB RTX PRO 6000 Blackwell at only **8.3%–13.0%** C1 decode overhead vs FP8 KV at the same 128K context.
 
+## License
+
+The benchmark code, reports, and web report are CC0 — see [`LICENSE`](LICENSE). The corpus files keep their own licenses, recorded per file in [`corpus/manifest.json`](corpus/manifest.json).
+
 ## Publishing to GitHub Pages
 
 1. Initialize and push this directory as a GitHub repository.

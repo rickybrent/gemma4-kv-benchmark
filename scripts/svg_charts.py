@@ -184,7 +184,7 @@ def chart_tail_distribution(data: dict, out_path: pathlib.Path) -> None:
     W, H = 980, 420
     b: list[str] = []
     b.append(text(28, 34, "Why Mean KL Alone Hides the Tail: Median, Mean, P95, and P99 Breakdown", 16, "700", C_INK))
-    b.append(text(28, 54, "Log-scale KL quantiles on Gemma 4 31B-IT: median KL is 19×–51× smaller than mean KL, while FP8 E4M3 explodes at P95–P99", 11.5, "400", C_MUTED))
+    b.append(text(28, 54, "Log-scale KL quantiles on Gemma 4 31B-IT: median KL is 19×–51× smaller than mean KL, and FP8 E4M3 grows fastest at P95–P99", 11.5, "400", C_MUTED))
 
     hf31 = data["hf31"]["flare_vs_hf_aggregate"]
     br31 = data["hf31"]["bridge_aggregate"]
@@ -362,7 +362,7 @@ def chart_format_bridge_and_llamacpp(data: dict, out_path: pathlib.Path) -> None
     W, H = 980, 445
     b: list[str] = []
     b.append(text(28, 34, "Format Ablation Bridge & Live llama.cpp Cross-Check (Gemma 4 31B-IT)", 16, "700", C_INK))
-    b.append(text(28, 54, "Proving K-cache dominates FP8 damage, Top-40/Top-20 preserve exact rank order, and KV sensitivity is architectural across engines", 11.5, "400", C_MUTED))
+    b.append(text(28, 54, "K-side error dominates FP8 damage; Top-40 and Top-20 renormalized KL preserve the format ranking across engines", 11.5, "400", C_MUTED))
 
     # --- Panel A: HF 31B Format Bridge (5 modes x 3 KL metrics) ---
     lx, ly, lw, lh = 64, 116, 480, 232
@@ -468,7 +468,7 @@ def chart_format_bridge_and_llamacpp(data: dict, out_path: pathlib.Path) -> None
 def chart_capacity_and_throughput(data: dict, out_path: pathlib.Path) -> None:
     W, H = 980, 440
     b: list[str] = []
-    b.append(text(28, 34, "The Systems Unlock (#16 + #484 + #15 + PR 5): Single-GPU Capacity & Decode Speed", 16, "700", C_INK))
+    b.append(text(28, 34, "Single-GPU Capacity & Decode Speed (#16 + #15 + PR 5)", 16, "700", C_INK))
     b.append(text(28, 54, "Measured live on 1× NVIDIA RTX PRO 6000 Blackwell (96 GiB GDDR7), --max-concurrency 4, --mtp-draft-tokens 0", 11.5, "400", C_MUTED))
 
     # --- Panel A: Single-GPU KV Token Capacity (log or linear? Bar with exact labels, 0..5.2M) ---
