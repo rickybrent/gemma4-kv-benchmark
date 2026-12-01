@@ -6,9 +6,10 @@ A self-contained, 100% open-license empirical benchmark evaluating lossless **BF
 
 - **Interactive Web Report (GitHub Pages):** [`docs/index.html`](docs/index.html)
 - **Full Markdown Report:** [`REPORT.md`](REPORT.md)
-- **Discord / PR-Review Highlights:** [`DISCORD_HIGHLIGHTS.md`](DISCORD_HIGHLIGHTS.md)
 - **Environment & Git SHAs:** [`environment.json`](environment.json)
 - **Open-License Corpus Manifest:** [`corpus/manifest.json`](corpus/manifest.json)
+
+A Discord-ready highlights file (`DISCORD_HIGHLIGHTS.md`) is generated locally by `scripts/build_report.py` but is not tracked in the repository.
 
 ## TL;DR
 
